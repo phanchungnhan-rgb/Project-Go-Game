@@ -16,6 +16,10 @@ private:
     static constexpr unsigned int windowHeight = 800;
     static constexpr int boardSize = BOARDSIZE;
     static constexpr float boardMargin = 40.f;
+    static constexpr float exitButtonX = 850.f;
+    static constexpr float exitButtonY = 700.f;
+    static constexpr float exitButtonWidth = 300.f;
+    static constexpr float exitButtonHeight = 60.f;
 
     int stoneHoverX = 0;
     int stoneHoverY = 0;
@@ -30,6 +34,9 @@ private:
     void processEvents(sf::RenderWindow& window);
     void drawStone(sf::RenderWindow& window, int x, int y, sf::Color color);
     void drawBoard(sf::RenderWindow& window);
+    void drawSidebar(sf::RenderWindow& window);
+
+    sf::Font sidebarFont;
 };
 
 class MenuButton {

@@ -10,6 +10,10 @@ project(NoGoNoLife)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 
+# This game only needs SFML graphics, window, and system modules.
+set(SFML_BUILD_AUDIO OFF CACHE BOOL "" FORCE)
+set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
+
 add_subdirectory(vendored/SFML EXCLUDE_FROM_ALL)
 
 add_executable(NoGoNoLife)

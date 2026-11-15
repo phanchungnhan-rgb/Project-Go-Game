@@ -1,4 +1,5 @@
 #include "game_window.hpp"
+#include <stdexcept>
 
 // 0 = normal
 // 1 = show AI simulation (Debug)
@@ -18,12 +19,16 @@ void GameWindow::run() {
 
     MenuButton testButton({1000, 200}, "This is nut");
 
+    if (!sidebarFont.openFromFile("assets/ui-font.ttf")) {
+        throw std::runtime_error("Cannot open UI font");
+    }
+
     while (window.isOpen()) {
         processEvents(window);
 
         window.clear(sf::Color(220, 179, 92));
-        window.clear(sf::Color(0, 0, 0));
         drawBoard(window);
+        drawSidebar(window);
         // testButton.drawButton(window);
         window.display();
     }
@@ -132,6 +137,16 @@ void GameWindow::processEvents(sf::RenderWindow& window) {
             }
             int boardX = 0, boardY = 0;
 
+            const auto click = mouseButtonEvent->position;
+
+            if (click.x >= exitButtonX &&
+                click.x < exitButtonX + exitButtonWidth &&
+                click.y >= exitButtonY &&
+                click.y < exitButtonY + exitButtonHeight) {
+                window.close();
+                continue;
+            }
+
             if (pixelToBoardPosition(mouseButtonEvent->position, boardX, boardY)) {
                 // if (placeStone(boardX, boardY, games.back().turn)) {
                 // }
@@ -236,4 +251,44 @@ void MenuButton::drawButton(sf::RenderWindow& window) {
     text.setFillColor(color);
     text.setStyle(sf::Text::Regular);
     window.draw(text);
+}
+
+void GameWindow::drawSidebar(sf::RenderWindow& window) {
+    const float left = static_cast<float>(windowHeight);
+
+    sf::RectangleShape panel({
+        static_cast<float>(windowWidth) - left, 
+        static_cast<float>(windowHeight)
+    });
+    panel.setPosition({left, 0});
+    panel.setFillColor(sf::Color(200, 200, 200));
+    window.draw(panel);
+
+    sf::Text title(sidebarFont);
+    title.setString("Ban choi voi may");
+    title.setCharacterSize(28);
+    title.setFillColor(sf::Color::Black);
+    title.setPosition({830.f, 40.f});
+    window.draw(title);
+
+    const char* turnText = games.back().turn ? "Luot cua may" : "Luot cua ban";
+
+    sf::Text turnLabel(sidebarFont);
+    turnLabel.setString(turnText);
+    turnLabel.setCharacterSize(22);
+    turnLabel.setFillColor(sf::Color::Black);
+    turnLabel.setPosition({830.f, 100.f});
+    window.draw(turnLabel);
+
+    sf::RectangleShape exitButton({exitButtonWidth, exitButtonHeight});
+    exitButton.setPosition({exitButtonX, exitButtonY});
+    exitButton.setFillColor(sf::Color(180, 50, 50));
+    window.draw(exitButton);
+
+    sf::Text exitLabel(sidebarFont);
+    exitLabel.setString("Thoat");
+    exitLabel.setCharacterSize(24);
+    exitLabel.setFillColor(sf::Color::White);
+    exitLabel.setPosition({exitButtonX + 115.f, exitButtonY + 15.f});
+    window.draw(exitLabel);
 }
