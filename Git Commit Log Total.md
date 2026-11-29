@@ -1,6 +1,60 @@
 TAB1540 - 26125005 - Thai Bao Anh
 phanchungnhan-rgb - 26125055 - Phan Chung Nhan
 
+commit 843de0514dcae12712ab9427fe10f59e52c9bcb2
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Sat Nov 28 13:49:19 2026 +0700
+
+    added texture change
+
+commit 5481eb19fc3e1d9d16b0c60759002ec4a76da46a
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Thu Nov 26 06:28:12 2026 +0700
+
+    Loading game done
+
+commit e06f0f589d5d7e3bf618ef10d1c1f38335b08477
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Tue Nov 24 20:25:16 2026 +0700
+
+    Done saving game
+
+commit fff4b59040924fc0ea9e741e9715c5a2adb1bf77
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Sun Nov 22 21:34:32 2026 +0700
+
+    added text input class
+
+commit fd2c94fb84ec4440aa88c3d39dc1eaa8223a6976
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Fri Nov 20 22:10:11 2026 +0700
+
+    game engine done, UI partially implemented, AI's performance is acceptable
+
+commit fa7b7ab9109c28909555ec763a271ffa3657d342
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Wed Nov 18 22:13:33 2026 +0700
+
+    Engine maybe done, MCTS still fixing, do not git push
+
+commit 86acd6a4c04908ee3a1efda8e5132c37b1d3813d
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Tue Nov 17 18:05:37 2026 +0700
+
+    some UI element are complete, redesigning engine
+
+commit 0bb57e630d3b83e55100137740c87de462c55391
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Mon Nov 16 08:26:45 2026 +0700
+
+    new implementation for the UI, now UI only interact over handler
+
+commit 6739c9e6be42da0ada9c2ae5f7336cb841bf8adc
+Author: TAB1540 <thaibaoanh93@gmail.com>
+Date:   Fri Nov 13 23:30:57 2026 +0700
+
+    changes in UI and improvement in AI
+
 commit 21c754649b1afa8dbb99ce55daf4472582db6a0c
 Author: TAB1540 <thaibaoanh93@gmail.com>
 Date:   Fri Nov 6 20:36:02 2026 +0700

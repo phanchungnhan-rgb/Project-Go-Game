@@ -23,30 +23,20 @@
 
 #define ln(x) log(x)
 #define MCTSHEAT sqrt(2)
-#define MCTSBIAS 367
+#define MCTSBIAS 67
 
 #define INVALID_SIM std::nan("1")
 
 
 double normlizeScore(double score);
 
-double SimulateMove(Game &game, Game &previousgame, bool side, int x, int y, std::vector<std::pair<int8_t, int8_t>> *clearptr = nullptr, bool allow_eye_filling = 0, int lx = -1, int ly = -1);
-bool simulatePass(Game &game, Game &previousgame, bool side);
+double moveWithScore(Game &gameSession, go::Cord2i position, bool side);
 double roughScoring(Game &game);
+double simulateRandomPlay(Game &gameSession, std::mt19937 &rng, int extramoves = 0);
 
 struct MoveNode {
-    Game last;
-    Game current;
-
-    int x, y;
-
-    MoveNode(int xx = 0, int yy = 0) {
-        x = xx;
-        y = yy;
-    }
-
-    std::vector<MoveNode *> unexplored_childs;
-
+    Move movement;
+    
     // i was wrong, this will have to be recalculated every tree traversal
     std::vector<MoveNode *> childs; // (weight; x; y); child node
 
@@ -56,51 +46,71 @@ struct MoveNode {
 
     double bonus = 0;
 
+    MoveNode() : movement({0, 0}, 1) {
+
+    }
+
     static bool cmpBonus(MoveNode *a, MoveNode *b) {
         return a->bonus < b->bonus;
     }
 
     double calculateWeight(bool side = 1) {
-        if (parent->current.turn == side) return (w / n) + MCTSHEAT * sqrt(ln(parent->n)/n) + (MCTSBIAS * bonus / (n + 1));
+        if (movement.owner == side) return (w / n) + MCTSHEAT * sqrt(ln(parent->n)/n) + (MCTSBIAS * bonus / (n + 1)); 
         else return (-1 * (w / n)) + MCTSHEAT * sqrt(ln(parent->n)/n) + (MCTSBIAS * bonus / (n + 1));
     }
 
-    void resetChilds() {
-        unexplored_childs.clear();
+    // the movement at this node has to be done in order to call this
+    void expandNode(Game &gameSession, std::mt19937 &rng, double *win = nullptr) {
         childs.clear();
+        if (win != nullptr) (*win) = 0;
+
         for (int8_t i = 1; i <= BOARDSIZE; i++) {
             for (int8_t j = 1; j <= BOARDSIZE; j++) {
-                if (current.current[i][j] == 0) {
+                if (gameSession.currentBoard[i][j] == 0) {
                     bool is_valid_move = 0; // only place moves next to some stone and 
                     if ((i % 5 == 0) && (j % 5 == 0)) is_valid_move = 1;
                     for (int _ = 0; _ < 8; _++) {
                         int x = i + PROCORD_X[_], y = j + PROCORD_Y[_];
-                        if (current.current[x][y] == 1 || current.current[x][y] == 2) is_valid_move = 1;
+                        if ((int) gameSession.currentBoard[x][y] == 1 || (int) gameSession.currentBoard[x][y] == 2) is_valid_move = 1;
                     } 
                     if (!is_valid_move) continue; 
-                    unexplored_childs.push_back(new MoveNode(i, j));
-                    unexplored_childs.back()->last = last;
-                    unexplored_childs.back()->current = current;
-                    unexplored_childs.back()->parent = this;
-                    double move_score = SimulateMove(unexplored_childs.back()->current, unexplored_childs.back()->last, unexplored_childs.back()->current.turn, i, j, nullptr, false, x, y);
-                    if (std::isfinite(move_score)) {
-                        unexplored_childs.back()->bonus = move_score; // must normalize the score in SimulateMove first
-                        // unexplored_childs.back().first.first = move_score;
+                    childs.push_back(new MoveNode);
+                    childs.back()->parent = this;
+                    childs.back()->bonus = moveWithScore(gameSession, {i, j}, !movement.owner);
+                    
+                    if (std::isfinite(childs.back()->bonus)) {
+
+                        // do stuff to child here
+                        childs.back()->movement = gameSession.previous_moves.back();
+
+                        double simscore = simulateRandomPlay(gameSession, rng, 1);
+                        if (simscore < 0) childs.back()->w = 0;
+                        else {
+                            childs.back()->w = 1;
+                            w++; (*win)++;
+                        }
+
+                        childs.back()->n = 1;
+                        n++;
                     } else {
-                        delete unexplored_childs.back();
-                        unexplored_childs.pop_back();
+                        // child invalid, delete
+                        delete childs.back();
+                        childs.pop_back();
                     }
                 }
             }
         }
-        std::sort(unexplored_childs.begin(), unexplored_childs.end(), cmpBonus /*, std::greater<std::pair<std::pair<double, std::array<int8_t, 2>>, MoveNode *>>()*/);
+        std::sort(childs.begin(), childs.end(), cmpBonus /*, std::greater<std::pair<std::pair<double, std::array<int8_t, 2>>, MoveNode *>>()*/);
     }
 };
 
-double simulateRandomPlay(MoveNode node);
-
 struct MCTSBOT {
-    MoveNode *root = new MoveNode(0, 0);
+    Game gameSession;
+
+    MoveNode *root = new MoveNode;
+
+    unsigned int seed = std::chrono::system_clock::now().time_since_epoch().count();
+    std::mt19937 rng{seed};
 
     int max_thinking_time;
 
@@ -112,24 +122,28 @@ struct MCTSBOT {
     }
 
     bool init() {
-        root->current = games.back();
-        root->last = *(games.end() - 2);
-        root->resetChilds();
+        gameSession = mainGame;
+
+        root = new MoveNode;
+        root->movement = gameSession.previous_moves.back();
+        
+        root->w = 0, root->n = 0;
+        root->bonus = 0;
 
         return 1;
     }
 
-    void ourTurn() {
+    go::Cord2i ourTurn() {
         auto time_begin = std::chrono::steady_clock::now();
 
         int simcnt = 0; // performance testing
         while (true) {
-            simcnt++;
             MoveNode *currentNode = root;
 
             std::stack<int> idstack;
+            int depth = 0;
 
-            while (currentNode->unexplored_childs.empty() && !currentNode->childs.empty()) {
+            while (!currentNode->childs.empty()) {
                 int id = 0;
                 for (int i = 0; i < currentNode->childs.size(); i++) {
                     if (currentNode->childs[id]->calculateWeight(side) < currentNode->childs[i]->calculateWeight(side)) {
@@ -137,85 +151,26 @@ struct MCTSBOT {
                     }
                 }
                 currentNode = currentNode->childs[id];
+                gameSession.placeStone(currentNode->movement.position, currentNode->movement.owner);
+                depth++;
                 idstack.push(id);
             }
 
-            MoveNode *achild;
+            double wincnt, deltasim;
+            currentNode->expandNode(gameSession, rng, &wincnt);
+            deltasim = currentNode->childs.size();
+            simcnt += deltasim;
 
-            bool can_move = 0;
+            while (currentNode->parent != nullptr) {
+                currentNode->parent->n += deltasim;
+                currentNode->parent->w += wincnt;
 
-            while (!currentNode->unexplored_childs.empty()) {
-                achild = currentNode->unexplored_childs.back(); currentNode->unexplored_childs.pop_back();
-
-                if (true) {
-                    achild->resetChilds();
-
-                    // currentNode->childs.insert(achild);
-
-                    double score = simulateRandomPlay(*(achild));
-
-                    score = normlizeScore(score);
-
-                    achild->w = score;
-                    achild->n = 1;
-
-                    bool isleaf = 1;
-
-                    idstack.push(currentNode->childs.size());
-                    currentNode->childs.push_back(achild);
-                    
-                    while (currentNode != nullptr) {
-                        currentNode->n += 1;
-                        currentNode->w += score;
-
-                        MoveNode * &curchild = currentNode->childs[idstack.top()]; idstack.pop();
-
-                        /* old code
-                        if (currentNode->current.turn == side) {
-                            curchild.first.first = (curchild.second->w / curchild.second->n) + MCTSHEAT * sqrt(ln(currentNode->n)/curchild.second->n) + (MCTSBIAS * curchild.second->bonus / (curchild.second->n + 1)); // calc
-                        } else {
-                            curchild.first.first = -(curchild.second->w / curchild.second->n) + MCTSHEAT * sqrt(ln(currentNode->n)/curchild.second->n) + (MCTSBIAS * curchild.second->bonus / (curchild.second->n + 1)); // calc
-                        }
-                        */
-
-                        currentNode = currentNode->parent;
-                    }
-
-                    can_move = 1;
-
-                    break;
-                } else {
-                    delete achild;
-                }
-            }
-
-            if (!can_move) {
-                double score = simulateRandomPlay(*currentNode);
-
-                score = normlizeScore(score);
-
-                currentNode->w += score;
-                currentNode->n += 1;
+                idstack.pop();
 
                 currentNode = currentNode->parent;
-                
-                while (currentNode != nullptr) {
-                    currentNode->n += 1;
-                    currentNode->w += score;
-
-                    MoveNode * &curchild = currentNode->childs[idstack.top()]; idstack.pop();
-
-                    /* old code
-                    if (currentNode->current.turn == side) {
-                        curchild.first.first = (curchild.second->w / curchild.second->n) + MCTSHEAT * sqrt(ln(currentNode->n)/curchild.second->n) + (MCTSBIAS * curchild.second->bonus / (curchild.second->n + 1)); // calc
-                    } else {
-                        curchild.first.first = -(curchild.second->w / curchild.second->n) + MCTSHEAT * sqrt(ln(currentNode->n)/curchild.second->n) + (MCTSBIAS * curchild.second->bonus / (curchild.second->n + 1)); // calc
-                    }
-                    */
-
-                    currentNode = currentNode->parent;
-                }
             }
+
+            gameSession.undoMove(depth);
 
             auto time_elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - time_begin).count();
 
@@ -233,47 +188,78 @@ struct MCTSBOT {
             }
         }
 
-        placeStone(candidate_child->x, candidate_child->y, side); // move in engine
+        // placeStone(candidate_child->x, candidate_child->y, side); // move in engine
         root = candidate_child; // move in AI
+        gameSession.placeStone(root->movement.position, root->movement.owner); // move in AI's gameSession
         root->parent = nullptr;
-        CONSOLE_LOG("MOVED : %d %d\n", candidate_child->x, candidate_child->y);
+        CONSOLE_LOG("CANDIDATE MOVE : %d %d\n", candidate_child->movement.position.x, candidate_child->movement.position.y);
+
+        return candidate_child->movement.position;
     }
     void opponentMove(int8_t x, int8_t y) {
         bool moved = false;
-        for (MoveNode * achild : root->unexplored_childs) {
-            if (achild->x == x && achild->y == y) {
-                achild->resetChilds();
-                root = achild;
-                root->parent = nullptr;
-                moved = 1;
-            }
-        }
-        if (moved) return;
         for (MoveNode * achild : root->childs) {
-            if (achild->x == x && achild->y == y) {
+            if (achild->movement.position.x == x && achild->movement.position.y == y) {
                 root = achild;
+                gameSession.placeStone(root->movement.position, root->movement.owner); // move in AI's gameSession
                 root->parent = nullptr;
                 moved = 1;
             }
         }
         if (moved) return;
 
-        root->unexplored_childs.push_back(new MoveNode(x, y));
-        root->unexplored_childs.back()->last = root->last;
-        root->unexplored_childs.back()->current = root->current;
-        root->unexplored_childs.back()->parent = root;
-        double move_score = SimulateMove(root->unexplored_childs.back()->current, root->unexplored_childs.back()->last, root->unexplored_childs.back()->current.turn, x, y, nullptr, false, root->x, root->y);
-        if (std::isfinite(move_score)) {
-            root->unexplored_childs.back()->bonus = move_score; // must normalize the score in SimulateMove first
-            // unexplored_childs.back().first.first = move_score;
+        root->childs.push_back(new MoveNode);
+        root->childs.back()->parent = root;
+        root->childs.back()->bonus = moveWithScore(gameSession, {x, y}, !root->movement.owner);
+        
+        if (std::isfinite(root->childs.back()->bonus)) {
+            // do stuff to child here
+            root->childs.back()->movement = gameSession.previous_moves.back();
+
+            // because win rate is not needed for root node
+            // double simscore = simulateRandomPlay(gameSession, rng, 1);
+            // if (simscore < 0) childs.back()->w = 0;
+            // else {
+            //     childs.back()->w = 1;
+            //     w++; win++;
+            // }
+
+            root = root->childs.back();
+            root->parent = nullptr;
+            moved = 1;
         } else {
-            delete root->unexplored_childs.back();
-            root->unexplored_childs.pop_back();
+            // child invalid, delete
+            gameSession.undoMove(1);
+            delete root->childs.back();
+            root->childs.pop_back();
         }
-         
-        root->unexplored_childs.back()->resetChilds();
-        root = root->unexplored_childs.back();
-        root->parent = nullptr;
-        moved = 1;
+    }
+    void opponentPass() {
+        root->childs.push_back(new MoveNode);
+        root->childs.back()->parent = root;
+        // root->childs.back()->bonus = moveWithScore(gameSession, {x, y}, !root->movement.owner);
+        gameSession.passTurn(!side);
+        root->childs.back()->bonus = 0;
+
+        if (std::isfinite(root->childs.back()->bonus)) {
+            // do stuff to child here
+            root->childs.back()->movement = gameSession.previous_moves.back();
+
+            // because win rate is not needed for root node
+            // double simscore = simulateRandomPlay(gameSession, rng, 1);
+            // if (simscore < 0) childs.back()->w = 0;
+            // else {
+            //     childs.back()->w = 1;
+            //     w++; win++;
+            // }
+
+            root = root->childs.back();
+            root->parent = nullptr;
+        } else {
+            // child invalid, delete
+            gameSession.undoMove(1);
+            delete root->childs.back();
+            root->childs.pop_back();
+        }
     }
 };

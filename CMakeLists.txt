@@ -10,9 +10,14 @@ project(NoGoNoLife)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/$<CONFIGURATION>")
 
-# This game only needs SFML graphics, window, and system modules.
-set(SFML_BUILD_AUDIO OFF CACHE BOOL "" FORCE)
+# Enable SFML audio (needed by ui/assets) and disable unused network module.
+set(SFML_BUILD_AUDIO ON CACHE BOOL "" FORCE)
 set(SFML_BUILD_NETWORK OFF CACHE BOOL "" FORCE)
+
+# copy assets to build folder
+add_custom_target(copy_assets
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_LIST_DIR}/assets ${CMAKE_CURRENT_BINARY_DIR}/$<CONFIGURATION>/assets
+)
 
 add_subdirectory(vendored/SFML EXCLUDE_FROM_ALL)
 
@@ -26,6 +31,8 @@ add_library(DebugUtil
 add_library(Engine
     engine/engine.hpp
     engine/engine.cpp
+    engine/handler.hpp
+    engine/handler.cpp
     engine/MCTSRandomAI.hpp
     engine/MCTSRandomAI.cpp
     engine/MinimaxAI.hpp
@@ -36,9 +43,15 @@ target_sources(NoGoNoLife
   PRIVATE
     controller/main.hpp
     controller/main.cpp
+    controller/systemutil.hpp
+    controller/systemutil.cpp
     ui/game_window.hpp
     ui/game_window.cpp
+    ui/assets.hpp
+    ui/assets.cpp
 )
+
+add_dependencies(NoGoNoLife copy_assets)
 
 target_link_libraries(NoGoNoLife
   PRIVATE
@@ -47,6 +60,7 @@ target_link_libraries(NoGoNoLife
     SFML::Graphics
     SFML::Window
     SFML::System
+    SFML::Audio
 )
 
 # add_custom_command(TARGET NoGoNoLife POST_BUILD
