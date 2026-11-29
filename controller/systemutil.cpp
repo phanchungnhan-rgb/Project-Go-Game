@@ -1,5 +1,16 @@
 #include "systemutil.hpp"
 
+std::u32string utf82u32(std::string &str) {
+    int n = str.size();
+    std::u32string rstr;
+    char32_t pc32;
+    std::mbstate_t state{};
+    for (int i = 0, sz = 0; sz = mbrtoc32(&pc32, str.data() + i, n - i, &state) > 0 && i < n; i += sz) {
+        rstr.push_back(pc32);
+    }
+    return rstr;
+} 
+
 #ifdef __linux__
 
 #elif _WIN32

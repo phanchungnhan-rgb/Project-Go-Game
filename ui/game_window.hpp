@@ -436,6 +436,9 @@ public:
     DropdownSelector stoneTextureSelector;
     DropdownSelector backgroundTextureSelector;
 
+    DropdownSelector musicSelector;
+    DropdownSelector sfxSelector;
+
     Slider musicSlider;
     Slider SFXSlider;
 
@@ -444,6 +447,8 @@ public:
     ConfigurationPopupWindow(): closeButton({titlebarHeight , titlebarHeight}, "X"), 
     stoneTextureSelector({200, 40}, "Marble"), 
     backgroundTextureSelector({200, 40}, "Sandy"),
+    musicSelector({200, 40}, "Hotel California"),
+    sfxSelector({200, 40}, "Half life"),
     musicSlider({200, 40}),
     SFXSlider({200, 40}) {
         closeButton.setFillColor(sf::Color(255, 0, 0));
@@ -454,7 +459,7 @@ public:
 
         stoneTextureSelector.addSelection("Marble");
         stoneTextureSelector.addSelection("Gliter");
-        stoneTextureSelector.addSelection("type 2");
+        stoneTextureSelector.addSelection("Post apocalyptic");
         stoneTextureSelector.setPosition({position.x + 80, position.y + titlebarHeight + 80});
         stoneTextureSelector.setFillColor(sf::Color(0, 0, 255));
         stoneTextureSelector.setHoverFillColor(sf::Color(0, 0, 180));
@@ -463,21 +468,37 @@ public:
 
         backgroundTextureSelector.addSelection("Sandy");
         backgroundTextureSelector.addSelection("Stone");
-        backgroundTextureSelector.addSelection("type 2");
         backgroundTextureSelector.setPosition({position.x + 80 + 200 + 100, position.y + titlebarHeight + 80});
         backgroundTextureSelector.setFillColor(sf::Color(0, 0, 255));
         backgroundTextureSelector.setHoverFillColor(sf::Color(0, 0, 180));
         backgroundTextureSelector.setColor(inverseColor);
         backgroundTextureSelector.onSelect = &texture::Background::loadTexture;
+
+        musicSelector.addSelection("Hotel California");
+        musicSelector.addSelection("Tiny lil adiantum");
+        musicSelector.addSelection("Cirno go go");
+        musicSelector.setPosition({position.x + 80, position.y + titlebarHeight + 80 + 120});
+        musicSelector.setFillColor(sf::Color(0, 0, 255));
+        musicSelector.setHoverFillColor(sf::Color(0, 0, 180));
+        musicSelector.setColor(inverseColor);
+        musicSelector.onSelect = &audio::Music::loadMusic;
+
+        sfxSelector.addSelection("Half life");
+        sfxSelector.addSelection(u8"東方Project");
+        sfxSelector.setPosition({position.x + 80 + 200 + 100, position.y + titlebarHeight + 80 + 120});
+        sfxSelector.setFillColor(sf::Color(0, 0, 255));
+        sfxSelector.setHoverFillColor(sf::Color(0, 0, 180));
+        sfxSelector.setColor(inverseColor);
+        sfxSelector.onSelect = &audio::SFX::loadSFX;
         
         musicSlider.setFillColor(sf::Color(0, 0, 255));
         musicSlider.setBackgroundFillColor(sf::Color(180, 180, 180));
-        musicSlider.setPosition({position.x + 80, position.y + titlebarHeight + 80 + 120});
+        musicSlider.setPosition({position.x + 80, position.y + titlebarHeight + 80 + 240});
         musicSlider.onChange = &audio::Music::setVolume;
         
         SFXSlider.setFillColor(sf::Color(0, 0, 255));
         SFXSlider.setBackgroundFillColor(sf::Color(180, 180, 180));
-        SFXSlider.setPosition({position.x + 80 + 200 + 100, position.y + titlebarHeight + 80 + 120});
+        SFXSlider.setPosition({position.x + 80 + 200 + 100, position.y + titlebarHeight + 80 + 240});
         SFXSlider.onChange = &audio::SFX::setVolume;
     }
     

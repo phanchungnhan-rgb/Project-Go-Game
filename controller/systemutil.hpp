@@ -3,6 +3,9 @@
 #include <vector>
 #include <iostream>
 #include <string>
+#include <uchar.h>
+
+std::u32string utf82u32(std::string &str);
 
 #ifdef __linux__
 
