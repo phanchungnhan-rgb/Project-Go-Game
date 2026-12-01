@@ -20,6 +20,35 @@
 
 #include "debug/log.hpp"
 #include "engine/engine.hpp"
+#include "engine/MCTSRandomAI.hpp"
 
 #define ln(x) log(x)
 
+class MinimaxAI {
+public:
+    Game gameSession;
+
+    unsigned int seed = std::chrono::system_clock::now().time_since_epoch().count();
+    std::mt19937 rng{seed};
+
+    int max_thinking_time;
+
+    bool side;
+
+    MinimaxAI(bool ourside = 1, int maxtimethink = 2200) {
+        side = ourside;
+        max_thinking_time = maxtimethink;
+    }
+
+    bool init() {
+        gameSession = mainGame;
+
+        return 1;
+    }
+
+    go::Cord2i ourMove();
+    void opponentMove(int8_t x, int8_t y);
+    void opponentPass();
+private:
+    float treeSearch(int depth = 3);
+};

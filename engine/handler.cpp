@@ -2,6 +2,7 @@
 
 
 MCTSBOT mctsR;
+MinimaxAI minimaxAI;
 
 int gamemode_flag = 0; 
 // 0 : play with human
@@ -13,6 +14,9 @@ bool switchGamemodeEvent(int index) {
     } else if (index == 1) {
         gamemode_flag = 1;
         mctsR.init();
+    } else if (index == 2) {
+        gamemode_flag = 2;
+        minimaxAI.init();
     }
     return true;
 }
@@ -24,10 +28,23 @@ bool moveWithMCTSRandom(int x, int y) {
     return 1;
 }
 
+bool moveWithMinimaxAI(int x, int y) {
+    if (mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner)) {
+        minimaxAI.opponentMove(x, y);
+    }
+    return 1;
+}
+
 bool AIMoveEvent() {
     if (gamemode_flag == 0 || mainGame.previous_moves.back().owner != 0) return 0;
     else if (gamemode_flag == 1) {
         go::Cord2i loca = mctsR.ourTurn();
+        if (loca.x == 0 && loca.y == 0) return mainGame.passTurn(!mainGame.previous_moves.back().owner);
+        return mainGame.placeStone({loca.x, loca.y}, !mainGame.previous_moves.back().owner);
+    } else if (gamemode_flag == 2) {
+        go::Cord2i loca = minimaxAI.ourMove();
+        std::cout << loca.x << " move move move " << loca.y << "\n";
+        if (loca.x == 0 && loca.y == 0) return mainGame.passTurn(!mainGame.previous_moves.back().owner);
         return mainGame.placeStone({loca.x, loca.y}, !mainGame.previous_moves.back().owner);
     }
     // audio::SFX::placeStone();
@@ -40,15 +57,18 @@ bool stonePlaceEvent(int x, int y) {
         return mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner);
     } else if (gamemode_flag == 1) {
         return moveWithMCTSRandom(x, y);
+    } else if (gamemode_flag == 2) {
+        return moveWithMinimaxAI(x, y);
     }
 }
 
 void turnPassEvent() {
+    mainGame.passTurn(!mainGame.previous_moves.back().owner);
     if (gamemode_flag == 0) {
-        mainGame.passTurn(!mainGame.previous_moves.back().owner);
     } else if (gamemode_flag == 1) {
         mctsR.opponentPass();
-        mainGame.passTurn(!mainGame.previous_moves.back().owner);
+    } else if (gamemode_flag == 2) {
+        minimaxAI.opponentPass();
     }
 }
 
@@ -58,6 +78,9 @@ void undoEvent() {
     } else if (gamemode_flag == 1) {
         mainGame.undoMove(2);
         mctsR.init();
+    } else if (gamemode_flag == 2) {
+        mainGame.undoMove(2);
+        minimaxAI.init();
     }
 }
 
@@ -67,6 +90,9 @@ void redoEvent() {
     } else if (gamemode_flag == 1) {
         mainGame.redoMove(2);
         mctsR.init();
+    } else if (gamemode_flag == 2) {
+        mainGame.redoMove(2);
+        minimaxAI.init();
     }
 }
 

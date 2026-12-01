@@ -668,6 +668,7 @@ void GameMenu::setPosition(sf::Vector2f pos) {
     
     saveButton.setPosition({position.x + menuMargin, 310});
     loadButton.setPosition({position.x + (size.x + menuMargin) / 2, 310});
+    configurationButton.setPosition({position.x + menuMargin, 390});
 
     indicator.setPosition({position.x + menuMargin, position.y + size.y - buttonHeight - menuMargin});
 }
@@ -690,6 +691,7 @@ void GameMenu::drawMenu(sf::RenderWindow& window) {
     
     saveButton.drawButton(window);
     loadButton.drawButton(window);
+    configurationButton.drawButton(window);
 
     gamemodeSelector.drawDropdownSelector(window);
 
@@ -708,6 +710,8 @@ bool GameMenu::hoverHandler(sf::Event::MouseMoved *mouseButtonEvent) {
     if (saveButton.hoverHandler(mouseButtonEvent)) {
     }
     if (loadButton.hoverHandler(mouseButtonEvent)) {
+    }
+    if (configurationButton.hoverHandler(mouseButtonEvent)) {
     }
     return false;
 }
@@ -729,6 +733,9 @@ bool GameMenu::pressedHandler(sf::Event::MouseButtonPressed *mouseButtonEvent) {
         return true;
     }
     if (loadButton.pressedHandler(mouseButtonEvent)) {
+        return true;
+    }
+    if (configurationButton.pressedHandler(mouseButtonEvent)) {
         return true;
     }
     return false;
@@ -753,6 +760,10 @@ bool GameMenu::releasedHandler(sf::Event::MouseButtonReleased *mouseButtonEvent)
     }
     if (loadButton.releasedHandler(mouseButtonEvent)) {
         popuplayer.loadpopup.turnVisible();
+        return true;
+    }
+    if (configurationButton.releasedHandler(mouseButtonEvent)) {
+        popuplayer.configpopup.turnVisible();
         return true;
     }
     return false;

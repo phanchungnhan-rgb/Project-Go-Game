@@ -272,6 +272,8 @@ public:
 
     Button saveButton, loadButton;
 
+    Button configurationButton;
+
     TurnIndicator indicator;
 
     GameMenu(sf::Vector2f sz, std::string str) :
@@ -281,6 +283,7 @@ public:
     gamemodeSelector({380 - 40 * 2, 40}, "Player vs Player"),
     saveButton({(sz.x - 3 * menuMargin) / 2, buttonHeight}, "SAVE"), 
     loadButton({(sz.x - 3 * menuMargin) / 2, buttonHeight}, "LOAD"),
+    configurationButton({buttonHeight, buttonHeight}, "[*]"),
     indicator({sz.x - 2 * menuMargin, 70.f}, "BLACK TURN") {
         size = sz;
         innerText = str;
@@ -291,11 +294,12 @@ public:
 
         gamemodeSelector.addSelection("Player vs Player");
         gamemodeSelector.addSelection("MCTS RandomSim");
-        gamemodeSelector.addSelection("gamemode 2");
+        gamemodeSelector.addSelection("Minimax AI");
         gamemodeSelector.onSelect = &switchGamemodeEvent;
 
         saveButton.setPosition({position.x + menuMargin, 300});
         loadButton.setPosition({position.x + (size.x + menuMargin) / 2, 300});
+        configurationButton.setPosition({position.x + menuMargin, 380});
 
         indicator.setPosition({position.x + menuMargin, position.y + size.y - 70.f - menuMargin});
         
