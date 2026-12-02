@@ -193,8 +193,8 @@ void GameWindow::drawStone(sf::RenderWindow& window, int x, int y, bool side, bo
     stone.setPosition({pixelX, pixelY});
     // stone.setFillColor(sf::Color(1, 1, 1));
     if (isGhost) {
-        if (side) stone.setFillColor(sf::Color(255, 255, 255, 50));
-        else stone.setFillColor(sf::Color(0, 0, 0, 50));
+        if (side) stone.setFillColor(sf::Color(255, 255, 255, 120));
+        else stone.setFillColor(sf::Color(0, 0, 0, 120));
     } else {
         if (side) {
             stone.setTexture(&texture::Stone::white);
@@ -635,7 +635,7 @@ void TurnIndicator::drawIndicator(sf::RenderWindow& window) {
     stone.setOrigin({radius, radius});
     stone.setPosition({position.x + size.y / 2, position.y + size.y / 2});
     bool side = !mainGame.previous_moves.back().owner;
-    stone.setFillColor(sf::Color(side * 255, side * 255, side * 255, 50));
+    stone.setTexture(side ? &texture::Stone::white : &texture::Stone::black);
     window.draw(stone);
 
     if (mainGame.previous_moves.back().owner == 1) {
@@ -672,7 +672,7 @@ void GameMenu::setPosition(sf::Vector2f pos) {
     loadButton.setPosition({position.x + (size.x + menuMargin) / 2, 310});
     configurationButton.setPosition({position.x + menuMargin, 390});
 
-    indicator.setPosition({position.x + menuMargin, position.y + size.y - buttonHeight - menuMargin});
+    indicator.setPosition({position.x + menuMargin, position.y + size.y - indicator.size.y - menuMargin});
 }
 
 void GameMenu::setFillColor(sf::Color clr) {
