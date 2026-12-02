@@ -3,6 +3,7 @@
 
 MCTSBOT mctsR;
 MinimaxAI minimaxAI;
+AlphaBetaAI BetaGO;
 
 int gamemode_flag = 0; 
 // 0 : play with human
@@ -17,6 +18,9 @@ bool switchGamemodeEvent(int index) {
     } else if (index == 2) {
         gamemode_flag = 2;
         minimaxAI.init();
+    } else if (index == 3) {
+        gamemode_flag = 3;
+        BetaGO.init();
     }
     return true;
 }
@@ -34,6 +38,12 @@ bool moveWithMinimaxAI(int x, int y) {
     }
     return 1;
 }
+bool moveWithAlphaBetaAI(int x, int y) {
+    if (mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner)) {
+        BetaGO.opponentMove(x, y);
+    }
+    return 1;
+}
 
 bool AIMoveEvent() {
     if (gamemode_flag == 0 || mainGame.previous_moves.back().owner != 0) return 0;
@@ -43,6 +53,11 @@ bool AIMoveEvent() {
         return mainGame.placeStone({loca.x, loca.y}, !mainGame.previous_moves.back().owner);
     } else if (gamemode_flag == 2) {
         go::Cord2i loca = minimaxAI.ourMove();
+        std::cout << loca.x << " move move move " << loca.y << "\n";
+        if (loca.x == 0 && loca.y == 0) return mainGame.passTurn(!mainGame.previous_moves.back().owner);
+        return mainGame.placeStone({loca.x, loca.y}, !mainGame.previous_moves.back().owner);
+    } else if (gamemode_flag == 3) {
+        go::Cord2i loca = BetaGO.ourMove();
         std::cout << loca.x << " move move move " << loca.y << "\n";
         if (loca.x == 0 && loca.y == 0) return mainGame.passTurn(!mainGame.previous_moves.back().owner);
         return mainGame.placeStone({loca.x, loca.y}, !mainGame.previous_moves.back().owner);
@@ -59,6 +74,8 @@ bool stonePlaceEvent(int x, int y) {
         return moveWithMCTSRandom(x, y);
     } else if (gamemode_flag == 2) {
         return moveWithMinimaxAI(x, y);
+    } else if (gamemode_flag == 3) {
+        return moveWithAlphaBetaAI(x, y);
     }
 }
 
@@ -69,6 +86,8 @@ void turnPassEvent() {
         mctsR.opponentPass();
     } else if (gamemode_flag == 2) {
         minimaxAI.opponentPass();
+    } else if (gamemode_flag == 3) {
+        BetaGO.opponentPass();
     }
 }
 
@@ -81,6 +100,9 @@ void undoEvent() {
     } else if (gamemode_flag == 2) {
         mainGame.undoMove(2);
         minimaxAI.init();
+    } else if (gamemode_flag == 3) {
+        mainGame.undoMove(2);
+        BetaGO.init();
     }
 }
 
@@ -93,6 +115,9 @@ void redoEvent() {
     } else if (gamemode_flag == 2) {
         mainGame.redoMove(2);
         minimaxAI.init();
+    } else if (gamemode_flag == 3) {
+        mainGame.redoMove(2);
+        BetaGO.init();
     }
 }
 
@@ -111,6 +136,10 @@ bool loadGame(std::string &filename) {
 
     } if (gamemode_flag == 1) {
         mctsR.init();
+    } if (gamemode_flag == 2) {
+        minimaxAI.init();
+    } if (gamemode_flag == 3) {
+        BetaGO.init();
     }
     return true;
 }

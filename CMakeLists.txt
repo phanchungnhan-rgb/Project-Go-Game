@@ -33,6 +33,8 @@ add_library(Engine
     engine/MCTSRandomAI.cpp
     engine/MinimaxAI.hpp
     engine/MinimaxAI.cpp
+    engine/AlphaBetaPrune.hpp
+    engine/AlphaBetaPrune.cpp
 ) 
 
 target_sources(NoGoNoLife

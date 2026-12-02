@@ -311,7 +311,6 @@ void Button::drawButton(sf::RenderWindow& window) {
 
     sf::Text text(font.zpix);
     text.setString(sf::String::fromUtf8(innerText.begin(), innerText.end()));
-    std::cout << innerText << "\n";
     text.setCharacterSize(fontSize);
     sf::FloatRect textBoundingBox = text.getGlobalBounds();
     text.setPosition({position.x + (size.x - textBoundingBox.size.x) / 2, position.y + (size.y - fontSize) / 2});
@@ -322,7 +321,6 @@ void Button::drawButton(sf::RenderWindow& window) {
 
 bool Button::hoverHandler(sf::Event::MouseMoved *mouseButtonEvent) { 
     if ((!isSomethingHovered) && boundingBox.contains(sf::Vector2f(mouseButtonEvent->position.x, mouseButtonEvent->position.y))) {
-        CONSOLE_LOG("HOVING ");
         hovered = true;
         isSomethingHovered = true;
     } else {

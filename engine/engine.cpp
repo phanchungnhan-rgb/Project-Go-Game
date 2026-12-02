@@ -89,6 +89,13 @@ bool Game::passTurn(bool side) {
     
     future_moves.clear();
 
+    if (
+        previous_moves.back().position.x == 0 &&
+        previous_moves.back().position.y == 0
+    ) {
+        gameend = true;
+    }
+
     // record move
     previous_moves.push_back(thismove);
     if (previous_moves.size() > UNDOSTSZ) previous_moves.pop_front();

@@ -1,14 +1,14 @@
 #include "MinimaxAI.hpp"
 
 
-
+const int MINIMAX_DEPTH = 2;
 go::Cord2i MinimaxAI::ourMove() {
     gameSession = mainGame;
     bool prevowner = gameSession.previous_moves.back().owner;
     std::pair<float, go::Cord2i> ans;
 
     gameSession.passTurn(!prevowner);
-    ans = {treeSearch(1), {0, 0}};
+    ans = {treeSearch(MINIMAX_DEPTH - 1), {0, 0}};
     gameSession.undoMove(1);
     for (int i = 1; i <= BOARDSIZE; i++) {
         for (int j = 1; j <= BOARDSIZE; j++) {
@@ -24,7 +24,7 @@ go::Cord2i MinimaxAI::ourMove() {
                 float reward = moveWithScore(gameSession, {i, j}, !prevowner);
                 if (!std::isfinite(reward)) continue;
                 // us chose - so chose good for us
-                ans = std::max(ans, {treeSearch(1) + reward, {i, j}}, [] (std::pair<float, go::Cord2i> a, std::pair<float, go::Cord2i> b) {return a.first < b.first;});
+                ans = std::max(ans, {treeSearch(MINIMAX_DEPTH - 1) + reward, {i, j}}, [] (std::pair<float, go::Cord2i> a, std::pair<float, go::Cord2i> b) {return a.first < b.first;});
                 gameSession.undoMove(1);
             }
         }

@@ -295,6 +295,7 @@ public:
         gamemodeSelector.addSelection("Player vs Player");
         gamemodeSelector.addSelection("MCTS RandomSim");
         gamemodeSelector.addSelection("Minimax AI");
+        gamemodeSelector.addSelection("AlphaBetaPruneAI");
         gamemodeSelector.onSelect = &switchGamemodeEvent;
 
         saveButton.setPosition({position.x + menuMargin, 300});
@@ -419,7 +420,7 @@ private:
 
 class ConfigurationPopupWindow {
 public:
-    std::string titleString = "Load";
+    std::string titleString = "Configuration";
     float titlebarHeight = 40;
     float borderWidth = 5;
     float margin = 40;
@@ -446,7 +447,7 @@ public:
     Slider musicSlider;
     Slider SFXSlider;
 
-    bool visible = true;
+    bool visible = false;
 
     ConfigurationPopupWindow(): closeButton({titlebarHeight , titlebarHeight}, "X"), 
     stoneTextureSelector({200, 40}, "Marble"), 

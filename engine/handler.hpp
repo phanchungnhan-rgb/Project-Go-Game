@@ -16,11 +16,13 @@
 #include "engine/engine.hpp"
 // #include "UI/assets.hpp"
 #include "MinimaxAI.hpp"
+#include "AlphaBetaPrune.hpp"
 #include "MCTSRandomAI.hpp"
 
 
 extern MCTSBOT mctsR;
 extern MinimaxAI minimaxAI;
+extern AlphaBetaAI BetaGO;
 
 extern int gamemode_flag; 
 // 0 : play with human

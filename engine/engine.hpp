@@ -120,6 +120,8 @@ struct Game {
 
     bool turn = 0; // next player turn
 
+    bool gameend = false;
+
     // DSU part 
     go::Cord2i ancestor[BOARDSIZE + 2][BOARDSIZE + 2];
     std::vector<go::Cord2i> rootChilds[BOARDSIZE + 2][BOARDSIZE + 2];
@@ -207,6 +209,7 @@ struct Game {
                 }
             }
         }
+        gameend = false;
         return true;
     }
 
