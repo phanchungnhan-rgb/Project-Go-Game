@@ -488,7 +488,7 @@ public:
         musicSelector.onSelect = &audio::Music::loadMusic;
 
         sfxSelector.addSelection("Half life");
-        sfxSelector.addSelection(u8"東方Project");
+        sfxSelector.addSelection("東方Project");
         sfxSelector.setPosition({position.x + 80 + 200 + 100, position.y + titlebarHeight + 80 + 120});
         sfxSelector.setFillColor(sf::Color(0, 0, 255));
         sfxSelector.setHoverFillColor(sf::Color(0, 0, 180));

@@ -13,10 +13,12 @@ PopupWindowLayer popuplayer;
 GameMenu gameMenu({380, 800 - 40}, "sample");
 
 void GameWindow::run() {
+    std::filesystem::create_directories("saves");
+
     sf::RenderWindow window(
         sf::VideoMode({windowWidth, windowHeight}),
         "NoGoNoLife",
-        sf::Style::Titlebar,
+        sf::Style::Titlebar | sf::Style::Close,
         sf::State::Windowed,
         sf::ContextSettings{0, 8}
     );
