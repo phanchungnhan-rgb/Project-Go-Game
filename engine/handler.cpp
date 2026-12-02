@@ -77,6 +77,7 @@ bool stonePlaceEvent(int x, int y) {
     } else if (gamemode_flag == 3) {
         return moveWithAlphaBetaAI(x, y);
     }
+    return false;
 }
 
 void turnPassEvent() {

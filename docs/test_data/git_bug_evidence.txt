@@ -1,0 +1,261 @@
+================================================================================
+REAL DEVELOPMENT BUGS MINED FROM GIT HISTORY (NoGoNoLife / Project-Go-Game)
+Repository: d:\CS160\GoGoGo\Project-Go-Game
+================================================================================
+
+--------------------------------------------------------------------------------
+BUG 1: Territory Scoring Returning 0 in roughScoring()
+--------------------------------------------------------------------------------
+- Introduced in commit: aecc677b37b2b190cabddd68049c3dd7f255d3ca
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Wed Oct 28 22:11:45 2026 +0700
+  Message: "monte calos simulation done, no tree yet, scoring still 0 idk why"
+- Fixed in commit: 9fb0f861ef5926ef8f2c473e28bcf74924c11414
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Thu Oct 29 15:51:21 2026 +0700
+  Message: "AI can move now but its moves are highkey stupid, no strategy at all"
+  (Later upgraded to iterative stack flood-fill in commit fa7b7ab9109c28909555ec763a271ffa3657d342)
+- File & Function: engine/AI.cpp (renamed to engine/MCTSRandomAI.cpp) -> double roughScoring(Game &game)
+
+[PROBLEM]
+Monte Carlo rollouts returned incorrect/zero territory scores for empty intersections, causing AI move evaluations to be blind to territory control.
+
+[ROOT CAUSE]
+Two simultaneous coding defects inside roughScoring():
+1. Assignment operator `=` was used instead of equality `==` in `else if (game.current[i][j] = 0)`. Because assigning `0` evaluates to `false` in C++, the entire territory-scoring branch for empty intersections NEVER executed.
+2. Inside the 4-neighbor loop, the code inspected `game.current[i][j]` (the empty cell itself, always 0) instead of `game.current[adjx][adjy]`, so neighbor stone counts `b` and `w` remained 0 even if the branch were entered.
+
+[BEFORE (commit aecc677, engine/AI.cpp)]
+```cpp
+// point for black (0);
+double roughScoring(Game &game) {
+    double score = 0;
+    for (int i = 1; i <= BOARDSIZE; i++) {
+        for (int j = 1; j <= BOARDSIZE; j++) {
+            if (game.current[i][j] == 1) score += 1;
+            else if (game.current[i][j] == 2) {
+                score -= 1;
+            } else if (game.current[i][j] = 0) {
+                int b = 0, w = 0;
+                for (int _ = 0; _ < 4; _++) {
+                    int adjx = i + ADJCORD_X[_];
+                    int adjy = j + ADJCORD_Y[_];
+
+                    if (game.current[i][j] == 0 || game.current[i][j] == 127) continue;
+                    if (game.current[i][j] == 1) b++;
+                    else if (game.current[i][j] == 2) w++;
+                }
+                if (b > 0 && w == 0) score += 1;
+                else if (b == 0 && w > 0) score -= 1;
+            }
+        }
+    }
+    return score;
+}
+```
+
+[AFTER (commit 9fb0f86, engine/AI.cpp)]
+```cpp
+// point for not black (0);
+double roughScoring(Game &game) {
+    double score = 0;
+    for (int i = 1; i <= BOARDSIZE; i++) {
+        for (int j = 1; j <= BOARDSIZE; j++) {
+            if (game.current[i][j] == 1) {
+                score += 1;
+            } else if (game.current[i][j] == 2) {
+                score -= 1;
+            } else if (game.current[i][j] == 0) {
+                int b = 0, w = 0;
+                for (int _ = 0; _ < 4; _++) {
+                    int adjx = i + ADJCORD_X[_];
+                    int adjy = j + ADJCORD_Y[_];
+
+                    if (game.current[adjx][adjy] == 0 || game.current[adjx][adjy] == 127) continue;
+                    if (game.current[adjx][adjy] == 1) b++;
+                    else if (game.current[adjx][adjy] == 2) w++;
+                }
+                if (b > 0 && w == 0) score += 1;
+                else if (b == 0 && w > 0) score -= 1;
+            }
+        }
+    }
+    return -score;
+}
+```
+(Note: In commit fa7b7ab, roughScoring() in engine/MCTSRandomAI.cpp was further upgraded to full iterative flood-fill using std::stack<go::Cord2i> to accurately score multi-cell enclosed empty regions.)
+
+--------------------------------------------------------------------------------
+BUG 2: Save/Load Off-By-One Loop Truncating Row 19 and Column 19
+--------------------------------------------------------------------------------
+- Introduced in commit: 8e395a353d64ad7c0ffc43e7cfc6f791330d35d6
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Wed Oct 21 14:38:52 2026 +0700
+  Message: "added load and saving game"
+- Fixed in commit: 9fb0f861ef5926ef8f2c473e28bcf74924c11414
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Thu Oct 29 15:51:21 2026 +0700
+- File & Functions: engine/engine.cpp -> saveGame(char *file_name), loadGame(char *file_name)
+
+[PROBLEM]
+Saving and loading a 19x19 board silently omitted all stones on row 19 and column 19 (including bottom-right corner (19,19) and edge stones (19,y)/(x,19)), corrupting saved games.
+
+[ROOT CAUSE]
+Because playable coordinates are 1-indexed from 1 to BOARDSIZE (19), looping with `i < BOARDSIZE` and `j < BOARDSIZE` only traversed indices `1..18` (18x18 grid) instead of `1..19`.
+
+[BEFORE (commit 8e395a3, engine/engine.cpp)]
+```cpp
+for (int i = 1; i < BOARDSIZE; i++) {
+    for (int j = 1; j < BOARDSIZE; j++) {
+        fprintf(save_file, "%d ", game.current[i][j]);
+    }
+    fprintf(save_file, "\n");
+}
+```
+(Same off-by-one loop appeared in both saveGame and loadGame for both games and redo_stack.)
+
+[AFTER (commit 9fb0f86, engine/engine.cpp)]
+```cpp
+for (int i = 1; i < BOARDSIZE + 1; i++) {
+    for (int j = 1; j < BOARDSIZE + 1; j++) {
+        fprintf(save_file, "%d ", game.current[i][j]);
+    }
+    fprintf(save_file, "\n");
+}
+```
+
+--------------------------------------------------------------------------------
+BUG 3: Memory Corruption in Game::loadGame() via fscanf("%d") into int8_t Board
+--------------------------------------------------------------------------------
+- Introduced in commit: fa7b7ab9109c28909555ec763a271ffa3657d342
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Wed Nov 18 22:13:33 2026 +0700
+  Message: "Engine maybe done, MCTS still fixing, do not git push"
+- Fixed in commit: 5481eb19fc3e1d9d16b0c60759002ec4a76da46a
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Thu Nov 26 06:28:12 2026 +0700
+  Message: "Loading game done"
+- Files & Function: engine/engine.hpp (struct Game), engine/engine.cpp -> Game::loadGame()
+
+[PROBLEM]
+Loading a saved game corrupted adjacent board cells (and sentinel borders / neighboring struct fields) with zeros, causing wrong stone placements and broken DSU state after load.
+
+[ROOT CAUSE]
+`Game::currentBoard` was declared as `int8_t currentBoard[BOARDSIZE + 2][BOARDSIZE + 2]` (1 byte per cell), while `Game::loadGame()` read cells using `fscanf(save_file, "%d ", &currentBoard[i][j])`. The `%d` format specifier writes a 4-byte `int`, overflowing 3 bytes into the next 3 cells (`currentBoard[i][j+1..j+3]`) and corrupting sentinel/adjacent memory on every iteration.
+
+[BEFORE (commit fa7b7ab, engine/engine.hpp)]
+```cpp
+struct Game {
+    int8_t currentBoard[BOARDSIZE + 2][BOARDSIZE + 2];
+```
+paired with `engine/engine.cpp`:
+```cpp
+    for (int i = 1; i < BOARDSIZE + 1; i++) {
+        for (int j = 1; j < BOARDSIZE + 1; j++) {
+            fscanf(save_file, "%d ", &currentBoard[i][j]);
+        }
+    }
+```
+
+[AFTER (commit 5481eb1, engine/engine.hpp)]
+```cpp
+struct Game {
+    int currentBoard[BOARDSIZE + 2][BOARDSIZE + 2];
+```
+(Note: `fscanf(save_file, "%d", &turn)` on `bool turn` at engine/engine.cpp:179 remains a latent type-mismatch UB on the 1-byte `bool` member, masked only by 3 bytes of struct alignment padding before `go::Cord2i ancestor[21][21]`.)
+
+--------------------------------------------------------------------------------
+BUG 4: Undo/Redo History Unbounded Growth & Stack Index Management
+--------------------------------------------------------------------------------
+- Introduced in commit: 8138bda83807b921d4d69e809a07a111d1302579
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Wed Oct 14 07:58:21 2026 +0700
+  Message: "added undo and redo"
+- Fixed in commit: 1c7c2c0380aa2851ac3242095984cc201af65ac7
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Thu Oct 15 09:19:58 2026 +0700
+  Message: "fixed undo and redo stack over flow (i think)"
+- Files & Functions: engine/engine.hpp, engine/engine.cpp -> placeStone(), undoMove(), redoMove()
+
+[PROBLEM]
+Storing full `Game` snapshots in an unbounded `std::vector<Game> games(2)` indexed by `current_game_index` caused excessive memory growth / overflow risk on long games and fragile manual vector truncation on undo/redo branching.
+
+[ROOT CAUSE]
+No upper bound existed on the history container, and undo/redo relied on mutating an integer index (`current_game_index`) into a `std::vector` rather than bounded deque + dedicated redo stack semantics.
+
+[BEFORE (commit 8138bda, engine/engine.cpp)]
+```cpp
+std::vector<Game> games(2);
+int current_game_index = 1;
+...
+while (games.size() > current_game_index + 1) {
+    games.pop_back();
+}
+current_game_index++;
+games.push_back(newgame);
+```
+
+[AFTER (commit 1c7c2c0, engine/engine.hpp & engine/engine.cpp)]
+```cpp
+// engine/engine.hpp
+#define UNDOSTSZ 69   // later increased to 500 in engine redesign
+
+// engine/engine.cpp
+std::deque<Game> games(2);
+std::stack<Game> redo_stack;
+...
+while (!redo_stack.empty()) redo_stack.pop();
+games.push_back(newgame);
+if (games.size() > UNDOSTSZ) games.pop_front();
+```
+
+--------------------------------------------------------------------------------
+BUG 5: MCTS Rollout Returning Hardcoded 0 at Maximum Ply Limit
+--------------------------------------------------------------------------------
+- Introduced in commit: 9fb0f861ef5926ef8f2c473e28bcf74924c11414
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Thu Oct 29 15:51:21 2026 +0700
+- Fixed in commit: 21c754649b1afa8dbb99ce55daf4472582db6a0c
+  Author: TAB1540 <thaibaoanh93@gmail.com>
+  Date: Fri Nov 6 20:36:02 2026 +0700
+  Message: "redid AI code, AI is now less stupid"
+- File & Function: engine/AI.cpp (now engine/MCTSRandomAI.cpp) -> double simulateRandomPlay(...)
+
+[PROBLEM]
+When a Monte Carlo random playout hit the maximum ply cap without both players consecutively passing, `simulateRandomPlay()` exited the loop and returned `0` (a draw/neutral score) regardless of which side actually dominated the board, degrading AI move quality.
+
+[ROOT CAUSE]
+The fallback return statement after the ply `for`-loop was left as `return 0;` instead of calling `roughScoring(node.current)`.
+
+[BEFORE (commit 9fb0f86, engine/AI.cpp)]
+```cpp
+    for (int plies = 0; plies < 4 * BOARDSIZE * BOARDSIZE; plies++) {
+        ...
+    }
+
+    return 0;
+}
+```
+
+[AFTER (commit 21c7546, engine/AI.cpp)]
+```cpp
+    // tune the maximum for plies
+    for (int plies = 0; plies < 0.5 * BOARDSIZE * BOARDSIZE; plies++) {
+        ...
+    }
+
+    return roughScoring(node.current);
+}
+```
+
+--------------------------------------------------------------------------------
+BONUS: CURRENT LIVE BUGS & LIMITATIONS DETECTED IN HEAD (c05ffaf)
+--------------------------------------------------------------------------------
+(Confirmed directly by running tests/go_test_suite.cpp — 128/134 PASS, 6 FAIL; see docs/test_data/test_results.txt):
+1. [FAIL SP-10] handler.cpp (`moveWithMCTSRandom` / `moveWithMinimaxAI`, lines 24-36): Always returns `true` (`return 1;`) even when `mainGame.placeStone(...)` returns `false` on an invalid move (occupied/OOB/suicide/Ko), causing `stonePlaceEvent(x, y)` in AI modes to report success on illegal moves.
+2. [FAIL TS-08] engine.cpp (`Game::placeStone` / `Game::passTurn`): `Game::turn` member is never updated during normal play (remains 0; active turns are tracked solely via `!previous_moves.back().owner`), and consecutive double-pass does not trigger an end-game flag in `Game` or `handler.cpp`.
+3. [FAIL KO-09 & KO-10] engine.cpp (`Game::loadGame` & `Game::isValidMove`): Active Ko restriction is lost across Save/Load because `loadGame()` resets `previous_moves` to a single sentinel `{0,0}` (KO-09); and `isValidMove()` only enforces simple 1-move Ko rather than Positional Superko, allowing a 6-move Triple Ko cycle to recreate board state S0 (KO-10).
+4. [FAIL SL-09] engine.cpp (`Game::loadGame`, lines 162-198): Does not validate `fscanf` return values or cell ranges (an empty 0-byte file still returns `true` with stale/uninitialized data).
+5. [FAIL SL-10] handler.cpp (`loadGame(std::string&)`, lines 106-117): Calls `mctsR.init()` when loading a `gamemode_flag == 1` save, but omits `minimaxAI.init()` when loading a `gamemode_flag == 2` save, leaving `minimaxAI.gameSession` stale until `ourMove()` is invoked.
+6. [Static Code Inspection Note] MinimaxAI.cpp (`MinimaxAI::treeSearch`, line 66): Inverted min/max condition (`if (gameSession.previous_moves.back().owner != side)` takes `std::max` after the opponent moves instead of `std::min`, because `moveWithScore` already pushed the mover onto `previous_moves.back()`). Note that AI-10 still passed because the depth-0 atari-escape heuristic (+0.4 * 4 clamped to +1.0) dominated the move selection.
+7. [Design Note] No dedicated `reset()` / `restartGame()` method or UI Restart button exists in `Game`, `handler.cpp`, or `GameMenu` (restarting requires reconstructing `Game()` or undoing all moves), and `Game::saveGame()` uses a fixed 50-byte `char file_path[50] = "./saves/";` buffer with unchecked `strcat` (while `handler.cpp` uses a 100-byte buffer).

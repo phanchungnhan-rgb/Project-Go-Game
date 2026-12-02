@@ -13,10 +13,12 @@ PopupWindowLayer popuplayer;
 GameMenu gameMenu({380, 800 - 40}, "sample");
 
 void GameWindow::run() {
+    std::filesystem::create_directories("saves");
+
     sf::RenderWindow window(
         sf::VideoMode({windowWidth, windowHeight}),
         "NoGoNoLife",
-        sf::Style::Titlebar,
+        sf::Style::Titlebar | sf::Style::Close,
         sf::State::Windowed,
         sf::ContextSettings{0, 8}
     );
@@ -102,8 +104,8 @@ bool GameWindow::pixelToBoardPosition(
 // this look very bad, gotta change somehow
 bool isSomethingHovered; // only check for this if the condition is not a hoverHandler
 void GameWindow::MouseMoveEventHandler(sf::Event::MouseMoved *mouseButtonEvent) {
-    std::cout << "new mouse x: " << mouseButtonEvent->position.x << std::endl;
-    std::cout << "new mouse y: " << mouseButtonEvent->position.y << std::endl;
+    //std::cout << "new mouse x: " << mouseButtonEvent->position.x << std::endl;
+    //std::cout << "new mouse y: " << mouseButtonEvent->position.y << std::endl;
 
     isSomethingHovered = false;
 
@@ -160,7 +162,7 @@ void GameWindow::processEvents(sf::RenderWindow& window) {
 
 
         if(auto* textEnteredEvent = event->getIf<sf::Event::TextEntered>()){
-            CONSOLE_LOG("TYPED %s and active %d", std::to_string(textEnteredEvent->unicode), (int) (activeInput != nullptr));
+            CONSOLE_LOG("TYPED %s and active %d", std::to_string(textEnteredEvent->unicode).c_str(), (int) (activeInput != nullptr));
             if (activeInput != nullptr) {
                 activeInput->characterInput(textEnteredEvent->unicode);
             }
@@ -191,8 +193,8 @@ void GameWindow::drawStone(sf::RenderWindow& window, int x, int y, bool side, bo
     stone.setPosition({pixelX, pixelY});
     // stone.setFillColor(sf::Color(1, 1, 1));
     if (isGhost) {
-        if (side) stone.setFillColor(sf::Color(255, 255, 255, 50));
-        else stone.setFillColor(sf::Color(0, 0, 0, 50));
+        if (side) stone.setFillColor(sf::Color(255, 255, 255, 120));
+        else stone.setFillColor(sf::Color(0, 0, 0, 120));
     } else {
         if (side) {
             stone.setTexture(&texture::Stone::white);
@@ -631,7 +633,7 @@ void TurnIndicator::drawIndicator(sf::RenderWindow& window) {
     stone.setOrigin({radius, radius});
     stone.setPosition({position.x + size.y / 2, position.y + size.y / 2});
     bool side = !mainGame.previous_moves.back().owner;
-    stone.setFillColor(sf::Color(side * 255, side * 255, side * 255, 50));
+    stone.setTexture(side ? &texture::Stone::white : &texture::Stone::black);
     window.draw(stone);
 
     if (mainGame.previous_moves.back().owner == 1) {
@@ -668,7 +670,7 @@ void GameMenu::setPosition(sf::Vector2f pos) {
     loadButton.setPosition({position.x + (size.x + menuMargin) / 2, 310});
     configurationButton.setPosition({position.x + menuMargin, 390});
 
-    indicator.setPosition({position.x + menuMargin, position.y + size.y - buttonHeight - menuMargin});
+    indicator.setPosition({position.x + menuMargin, position.y + size.y - indicator.size.y - menuMargin});
 }
 
 void GameMenu::setFillColor(sf::Color clr) {

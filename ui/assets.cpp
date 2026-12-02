@@ -8,14 +8,18 @@ namespace texture {
         sf::Texture white;
 
         bool loadTexture(int index) {
-            if (!black.loadFromFile("assets/textures/stone_black_" + std::to_string(index) + ".png")) {
-                black.setSmooth(true);
+            sf::Texture nextBlack;
+            sf::Texture nextWhite;
+            if (!nextBlack.loadFromFile("assets/textures/stone_black_" + std::to_string(index) + ".png")) {
                 return false;
             }
-            if (!white.loadFromFile("assets/textures/stone_white_" + std::to_string(index) + ".png")) {
-                white.setSmooth(true);
+            if (!nextWhite.loadFromFile("assets/textures/stone_white_" + std::to_string(index) + ".png")) {
                 return false;
             }
+            nextBlack.setSmooth(true);
+            nextWhite.setSmooth(true);
+            black = std::move(nextBlack);
+            white = std::move(nextWhite);
             CONSOLE_LOG("LOADED STONE TEXTURES");
             return true;
         }
@@ -98,6 +102,7 @@ namespace audio {
             stone.setVolume(value * 100);
             button.setVolume(value * 100);
             slide.setVolume(value * 100);
+            notification.setVolume(value * 100);
             return true;
         }
 

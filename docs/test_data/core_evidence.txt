@@ -1,0 +1,609 @@
+================================================================================
+NoGoNoLife (Project-Go-Game) - CORE GAME LOGIC VERBATIM TEST EVIDENCE
+Legend: B = Black (1), W = White (2), . = Empty (0), # = Border Sentinel (127)
+Coordinates: 1-based (x, y) matching currentBoard[x][y] and go::Cord2i{x, y}
+================================================================================
+
+================================================================================
+[Stone Placement] SP-01 (Normal): Place Black stone at center (10,10)
+--------------------------------------------------------------------------------
+Initial Setup: Empty 19x19 board
+Test Input:    g.placeStone({10, 10}, 0) [Black]
+
+Board region x=8..12, y=8..12 (BEFORE):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  .  .  .
+11 |  .  .  .  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  B  .  .
+11 |  .  .  .  .  .
+12 |  .  .  .  .  .
+
+Engine Output: returned=true, board[10][10]=1, libs=4, lastMove=({10,10}, owner=0)
+Expected:      returns true, board[10][10]==1, liberties==4
+Actual:        returned=true, board[10][10]=1, libs=4, lastMove=({10,10}, owner=0)
+Status:        PASS
+
+================================================================================
+[Stone Placement] SP-03 (Boundary): Corner stone placements (1,1), (1,19), (19,1), (19,19)
+--------------------------------------------------------------------------------
+Initial Setup: Empty 19x19 board
+Test Input:    placeStone({1,1},0), placeStone({1,19},1), placeStone({19,1},0), placeStone({19,19},1)
+
+Top-left corner x=1..3, y=1..3 (BEFORE):
+      1  2  3
+    ---------
+ 1 |  .  .  .
+ 2 |  .  .  .
+ 3 |  .  .  .
+
+Top-left corner x=1..3, y=1..3 (AFTER):
+      1  2  3
+    ---------
+ 1 |  B  .  .
+ 2 |  .  .  .
+ 3 |  .  .  .
+Bottom-right corner x=17..19, y=17..19 (AFTER):
+     17 18 19
+    ---------
+17 |  .  .  .
+18 |  .  .  .
+19 |  .  .  W
+
+Engine Output: placed=(1,1,1,1), libs=(2,2,2,2)
+Expected:      All 4 succeed with 2 liberties each
+Actual:        placed=(1,1,1,1), libs=(2,2,2,2)
+Status:        PASS
+
+================================================================================
+[Stone Placement] SP-05 (Invalid): Attempt placement on occupied intersection (10,10)
+--------------------------------------------------------------------------------
+Initial Setup: Black stone already occupies (10,10)
+Test Input:    g.placeStone({10, 10}, 0)
+
+Board region x=8..12, y=8..12 (BEFORE):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  B  .  .
+11 |  .  .  .  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  B  .  .
+11 |  .  .  .  .  .
+12 |  .  .  .  .  .
+
+Engine Output: returned=false, board[10][10]=1, historySize=2
+Expected:      returns false, board unchanged
+Actual:        returned=false, board[10][10]=1, historySize=2
+Status:        PASS
+
+================================================================================
+[Move Validation] MV-01 (Normal): Validate empty interior intersection (10,10)
+--------------------------------------------------------------------------------
+Initial Setup: Empty 19x19 board
+Test Input:    isValidMove({10,10}, 0) and isValidMove({10,10}, 1)
+
+Board region x=8..12, y=8..12 (BEFORE):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  .  .  .
+11 |  .  .  .  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER isValidMove - read-only):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  .  .  .
+11 |  .  .  .  .  .
+12 |  .  .  .  .  .
+
+Engine Output: isValid(Black)=true, isValid(White)=true
+Expected:      both return true; board unmutated
+Actual:        isValid(Black)=true, isValid(White)=true
+Status:        PASS
+
+================================================================================
+[Move Validation] MV-06 (Invalid): Reject suicidal move into enemy-surrounded eye (10,10)
+--------------------------------------------------------------------------------
+Initial Setup: White stones at (9,10),(11,10),(10,9),(10,11); (10,10) empty
+Test Input:    g.isValidMove({10,10}, 0) [Black]
+
+Board region x=8..12, y=8..12 (BEFORE):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  W  .  .
+10 |  .  W  .  W  .
+11 |  .  .  W  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  W  .  .
+10 |  .  W  .  W  .
+11 |  .  .  W  .  .
+12 |  .  .  .  .  .
+
+Engine Output: isValidMove({10,10}, Black) = false
+Expected:      returns false
+Actual:        isValidMove({10,10}, Black) = false
+Status:        PASS
+
+================================================================================
+[Move Validation] MV-08 (Special): Validate legal capturing move inside enemy-surrounded point
+--------------------------------------------------------------------------------
+Initial Setup: White(10,11) has 1 liberty at (10,10); (10,10) surrounded on all 4 sides by White
+Test Input:    g.isValidMove({10,10}, 0) followed by g.placeStone({10,10}, 0)
+
+Board region x=8..12, y=8..13 (BEFORE):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  W  B  .  .
+10 |  .  W  .  W  B  .
+11 |  .  .  W  B  .  .
+12 |  .  .  .  .  .  .
+
+Board region x=8..12, y=8..13 (AFTER placing validated move):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  W  B  .  .
+10 |  .  W  B  .  B  .
+11 |  .  .  W  B  .  .
+12 |  .  .  .  .  .  .
+
+Engine Output: isValid=true, after place: board[10][10]=1, captured board[10][11]=0
+Expected:      isValid==true; W(10,11) captured, B(10,10) placed
+Actual:        isValid=true, after place: board[10][10]=1, captured board[10][11]=0
+Status:        PASS
+
+================================================================================
+[Connected Stone Detection] CS-04 (Invalid): Diagonal same-color stones do NOT connect
+--------------------------------------------------------------------------------
+Initial Setup: Black stone at (10,10)
+Test Input:    g.placeStone({11,11}, 0)
+
+Board region x=8..12, y=8..12 (BEFORE):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  B  .  .
+11 |  .  .  .  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  .  .  .
+10 |  .  .  B  .  .
+11 |  .  .  .  B  .
+12 |  .  .  .  .  .
+
+Engine Output: root(10,10)=(10,10)[sz=1], root(11,11)=(11,11)[sz=1]
+Expected:      distinct roots, size 1 each
+Actual:        root(10,10)=(10,10)[sz=1], root(11,11)=(11,11)[sz=1]
+Status:        PASS
+
+================================================================================
+[Connected Stone Detection] CS-07 (Special): Cross-bridge merges 4 separate friendly groups into 1
+--------------------------------------------------------------------------------
+Initial Setup: 4 isolated Black stones at N/S/E/W of (10,10)
+Test Input:    g.placeStone({10,10}, 0)
+
+Board region x=8..12, y=8..12 (BEFORE - 4 separate groups):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  B  .  B  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER - 1 unified 5-stone cross):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  B  B  B  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Engine Output: allSameRoot=true, root=(10,10), groupSize=5, libs=8
+Expected:      allSameRoot==true, groupSize==5, libs==8
+Actual:        allSameRoot=true, root=(10,10), groupSize=5, libs=8
+Status:        PASS
+
+================================================================================
+[Connected Stone Detection] CS-08 (Normal): 7-stone C-shaped connected group detection
+--------------------------------------------------------------------------------
+Initial Setup: 6 connected White stones (5,5)-(5,6)-(5,7)-(6,7)-(7,7)-(7,6)
+Test Input:    g.placeStone({7,5}, 1)
+
+Board region x=4..8, y=4..8 (BEFORE 7th stone):
+      4  5  6  7  8
+    ---------------
+ 4 |  .  .  .  .  .
+ 5 |  .  W  W  W  .
+ 6 |  .  .  .  W  .
+ 7 |  .  .  W  W  .
+ 8 |  .  .  .  .  .
+
+Board region x=4..8, y=4..8 (AFTER 7th stone at (7,5)):
+      4  5  6  7  8
+    ---------------
+ 4 |  .  .  .  .  .
+ 5 |  .  W  W  W  .
+ 6 |  .  .  .  W  .
+ 7 |  .  W  W  W  .
+ 8 |  .  .  .  .  .
+
+Engine Output: allMatchRoot=true, root=(5,6), groupSize=7
+Expected:      allMatchRoot==true, groupSize==7
+Actual:        allMatchRoot=true, root=(5,6), groupSize=7
+Status:        PASS
+
+================================================================================
+[Liberty Counting] LC-04 (Normal): Two connected stones liberty merging (4 -> 6)
+--------------------------------------------------------------------------------
+Initial Setup: Single Black stone at (10,10) with 4 liberties
+Test Input:    g.placeStone({10,11}, 0)
+
+Board region x=8..12, y=8..13 (BEFORE - 4 liberties):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  .  .  .  .
+10 |  .  .  B  .  .  .
+11 |  .  .  .  .  .  .
+12 |  .  .  .  .  .  .
+
+Board region x=8..12, y=8..13 (AFTER - 6 liberties):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  .  .  .  .
+10 |  .  .  B  B  .  .
+11 |  .  .  .  .  .  .
+12 |  .  .  .  .  .  .
+
+Engine Output: groupSize=2, liberties=6
+Expected:      groupSize==2, liberties==6
+Actual:        groupSize=2, liberties=6
+Status:        PASS
+
+================================================================================
+[Liberty Counting] LC-06 (Special): Shared liberty deduplication in U-shape via Set2i bitmask
+--------------------------------------------------------------------------------
+Initial Setup: 4-stone L-shape {(9,10),(9,11),(10,11),(11,11)}
+Test Input:    g.placeStone({11,10}, 0) creating 3-sided shared liberty at (10,10)
+
+Board region x=8..12, y=8..13 (BEFORE closing U-shape):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  B  B  .  .
+10 |  .  .  .  B  .  .
+11 |  .  .  .  B  .  .
+12 |  .  .  .  .  .  .
+
+Board region x=8..12, y=8..13 (AFTER - (10,10) touched by 3 stones):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  B  B  .  .
+10 |  .  .  .  B  .  .
+11 |  .  .  B  B  .  .
+12 |  .  .  .  .  .  .
+
+Engine Output: groupSize=5, uniqueLiberties=10, contains(10,10)=true
+Expected:      uniqueLiberties==10 (no double count of (10,10))
+Actual:        groupSize=5, uniqueLiberties=10, contains(10,10)=true
+Status:        PASS
+
+================================================================================
+[Liberty Counting] LC-09 (Special): Liberty restoration after capturing an enemy stone
+--------------------------------------------------------------------------------
+Initial Setup: White(10,10) in atari; Black at (9,10),(11,10),(10,9) each with 3 libs
+Test Input:    g.placeStone({10,11}, 0)
+
+Board region x=8..12, y=8..12 (BEFORE capture - B(9,10) has 3 libs):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  B  W  .  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER capture - B(9,10) regains (10,10) -> 4 libs):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  B  .  B  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Engine Output: B(9,10) libs: 3 -> 4; capturing B(10,11) libs: 4
+Expected:      B(9,10) libs 3->4, B(10,11) libs==4
+Actual:        B(9,10) libs: 3 -> 4; capturing B(10,11) libs: 4
+Status:        PASS
+
+================================================================================
+[Stone Capturing] SC-01 (Normal): Single interior stone capture at (10,10)
+--------------------------------------------------------------------------------
+Initial Setup: White(10,10) surrounded by Black at (9,10),(11,10),(10,9)
+Test Input:    g.placeStone({10,11}, 0)
+
+Board region x=8..12, y=8..12 (BEFORE):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  B  W  .  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  B  .  B  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Engine Output: placed=true, board[10][10]=0, removedCount=1
+Expected:      board[10][10]==0, removedCount==1
+Actual:        placed=true, board[10][10]=0, removedCount=1
+Status:        PASS
+
+================================================================================
+[Stone Capturing] SC-06 (Special): Simultaneous multi-group capture (2 groups, 3 stones)
+--------------------------------------------------------------------------------
+Initial Setup: Two separate White groups {(10,9)} and {(10,11),(10,12)} share sole liberty (10,10)
+Test Input:    g.placeStone({10,10}, 0)
+
+Board region x=8..12, y=7..14 (BEFORE - 2 separate W groups share last lib (10,10)):
+      7  8  9 10 11 12 13 14
+    ------------------------
+ 8 |  .  .  .  .  .  .  .  .
+ 9 |  .  .  B  .  B  B  .  .
+10 |  .  B  W  .  W  W  B  .
+11 |  .  .  B  .  B  B  .  .
+12 |  .  .  .  .  .  .  .  .
+
+Board region x=8..12, y=7..14 (AFTER - both groups captured):
+      7  8  9 10 11 12 13 14
+    ------------------------
+ 8 |  .  .  .  .  .  .  .  .
+ 9 |  .  .  B  .  B  B  .  .
+10 |  .  B  .  B  .  .  B  .
+11 |  .  .  B  .  B  B  .  .
+12 |  .  .  .  .  .  .  .  .
+
+Engine Output: placed=true, whiteRemaining=0, removedCount=3
+Expected:      whiteRemaining==0, removedCount==3
+Actual:        placed=true, whiteRemaining=0, removedCount=3
+Status:        PASS
+
+================================================================================
+[Stone Capturing] SC-08 (Invalid): Atari (1 remaining liberty) does NOT capture prematurely
+--------------------------------------------------------------------------------
+Initial Setup: White(10,10) with Black at (9,10),(11,10) (2 liberties)
+Test Input:    g.placeStone({10,9}, 0)
+
+Board region x=8..12, y=8..12 (BEFORE - W(10,10) has 2 libs):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  .  W  .  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER - W(10,10) in atari, survives):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  B  .  .
+10 |  .  B  W  .  .
+11 |  .  .  B  .  .
+12 |  .  .  .  .  .
+
+Engine Output: board[10][10]=2, removedCount=0, W(10,10) libs=1
+Expected:      W(10,10) survives with 1 liberty, removedCount==0
+Actual:        board[10][10]=2, removedCount=0, W(10,10) libs=1
+Status:        PASS
+
+================================================================================
+[Suicide Rule] SR-01 (Invalid): Reject single-stone center suicide at (10,10)
+--------------------------------------------------------------------------------
+Initial Setup: White at (9,10),(11,10),(10,9),(10,11)
+Test Input:    g.placeStone({10,10}, 0)
+
+Board region x=8..12, y=8..12 (BEFORE):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  W  .  .
+10 |  .  W  .  W  .
+11 |  .  .  W  .  .
+12 |  .  .  .  .  .
+
+Board region x=8..12, y=8..12 (AFTER - rejected):
+      8  9 10 11 12
+    ---------------
+ 8 |  .  .  .  .  .
+ 9 |  .  .  W  .  .
+10 |  .  W  .  W  .
+11 |  .  .  W  .  .
+12 |  .  .  .  .  .
+
+Engine Output: placeStone({10,10}, Black)=false, board[10][10]=0
+Expected:      returns false, board[10][10]==0
+Actual:        placeStone({10,10}, Black)=false, board[10][10]=0
+Status:        PASS
+
+================================================================================
+[Suicide Rule] SR-04 (Special): Reject multi-stone corner group suicide at (1,2)
+--------------------------------------------------------------------------------
+Initial Setup: Black(1,1) with sole liberty (1,2); White at (2,1),(2,2),(1,3)
+Test Input:    g.placeStone({1,2}, 0)
+
+Corner x=1..3, y=1..4 (BEFORE - B(1,1) has sole lib (1,2)):
+      1  2  3  4
+    ------------
+ 1 |  B  .  W  .
+ 2 |  W  W  .  .
+ 3 |  .  .  .  .
+
+Corner x=1..3, y=1..4 (AFTER - multi-stone suicide rejected):
+      1  2  3  4
+    ------------
+ 1 |  B  .  W  .
+ 2 |  W  W  .  .
+ 3 |  .  .  .  .
+
+Engine Output: placeStone({1,2}, Black)=false, board[1][2]=0, B(1,1) intact=true
+Expected:      returns false, board unchanged
+Actual:        placeStone({1,2}, Black)=false, board[1][2]=0, B(1,1) intact=true
+Status:        PASS
+
+================================================================================
+[Suicide Rule] SR-06 (Normal): Apparent suicide allowed when capturing an enemy stone
+--------------------------------------------------------------------------------
+Initial Setup: White(10,11) in atari at (10,10); (10,10) surrounded on all 4 sides by White
+Test Input:    g.placeStone({10,10}, 0)
+
+Board region x=8..12, y=8..13 (BEFORE - apparent suicide at (10,10)):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  W  B  .  .
+10 |  .  W  .  W  B  .
+11 |  .  .  W  B  .  .
+12 |  .  .  .  .  .  .
+
+Board region x=8..12, y=8..13 (AFTER - legal capture of W(10,11)):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  W  B  .  .
+10 |  .  W  B  .  B  .
+11 |  .  .  W  B  .  .
+12 |  .  .  .  .  .  .
+
+Engine Output: placeStone({10,10}, Black)=true, board[10][10]=1, captured board[10][11]=0
+Expected:      returns true, W(10,11) captured
+Actual:        placeStone({10,10}, Black)=true, board[10][10]=1, captured board[10][11]=0
+Status:        PASS
+
+================================================================================
+[Ko Rule] KO-01 (Invalid): Classic interior single-stone Ko recapture blocked
+--------------------------------------------------------------------------------
+Initial Setup: Black just captured White(10,10) with move (10,11)
+Test Input:    g.placeStone({10,10}, 1) [White immediate recapture]
+
+Board region x=8..12, y=8..13 (BEFORE - Black just captured W(10,10) at (10,11)):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  B  W  .  .
+10 |  .  B  .  B  W  .
+11 |  .  .  B  W  .  .
+12 |  .  .  .  .  .  .
+
+Board region x=8..12, y=8..13 (AFTER - White recapture at (10,10) REJECTED):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  B  W  .  .
+10 |  .  B  .  B  W  .
+11 |  .  .  B  W  .  .
+12 |  .  .  .  .  .  .
+
+Engine Output: capture=true, immediateRecapture=false, board[10][10]=0
+Expected:      returns false (Ko violation), board unchanged
+Actual:        capture=true, immediateRecapture=false, board[10][10]=0
+Status:        PASS
+
+================================================================================
+[Ko Rule] KO-02 (Normal): Ko recapture allowed after intervening ko-threat sequence
+--------------------------------------------------------------------------------
+Initial Setup: Ko at (10,10) followed by intervening moves W(3,3) and B(3,4)
+Test Input:    g.placeStone({10,10}, 1)
+
+Board region x=8..12, y=8..13 (BEFORE - after ko threat (3,3) & response (3,4)):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  B  W  .  .
+10 |  .  B  .  B  W  .
+11 |  .  .  B  W  .  .
+12 |  .  .  .  .  .  .
+
+Board region x=8..12, y=8..13 (AFTER - White legally recaptures B(10,11)):
+      8  9 10 11 12 13
+    ------------------
+ 8 |  .  .  .  .  .  .
+ 9 |  .  .  B  W  .  .
+10 |  .  B  W  .  W  .
+11 |  .  .  B  W  .  .
+12 |  .  .  .  .  .  .
+
+Engine Output: recapture=true, board[10][10]=2, board[10][11]=0
+Expected:      returns true, W(10,10) placed, B(10,11) captured
+Actual:        recapture=true, board[10][10]=2, board[10][11]=0
+Status:        PASS
+
+================================================================================
+[Ko Rule] KO-05 (Boundary): Corner Ko recapture blocked at (1,1)
+--------------------------------------------------------------------------------
+Initial Setup: Black just captured White(1,1) by playing (1,2)
+Test Input:    g.placeStone({1,1}, 1)
+
+Corner x=1..3, y=1..4 (BEFORE - Black captured W(1,1) at (1,2)):
+      1  2  3  4
+    ------------
+ 1 |  .  B  W  .
+ 2 |  B  W  .  .
+ 3 |  .  .  .  .
+
+Corner x=1..3, y=1..4 (AFTER - White recapture at (1,1) REJECTED):
+      1  2  3  4
+    ------------
+ 1 |  .  B  W  .
+ 2 |  B  W  .  .
+ 3 |  .  .  .  .
+
+Engine Output: capture=true, immediateRecapture=false, board[1][1]=0
+Expected:      returns false (corner Ko), board unchanged
+Actual:        capture=true, immediateRecapture=false, board[1][1]=0
+Status:        PASS
+
