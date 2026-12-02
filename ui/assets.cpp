@@ -9,13 +9,13 @@ namespace texture {
 
         bool loadTexture(int index) {
             if (!black.loadFromFile("assets/textures/stone_black_" + std::to_string(index) + ".png")) {
-                black.setSmooth(true);
                 return false;
             }
+            black.setSmooth(true);
             if (!white.loadFromFile("assets/textures/stone_white_" + std::to_string(index) + ".png")) {
-                white.setSmooth(true);
                 return false;
             }
+            white.setSmooth(true);
             CONSOLE_LOG("LOADED STONE TEXTURES");
             return true;
         }
@@ -98,6 +98,7 @@ namespace audio {
             stone.setVolume(value * 100);
             button.setVolume(value * 100);
             slide.setVolume(value * 100);
+            notification.setVolume(value * 100);
             return true;
         }
 
