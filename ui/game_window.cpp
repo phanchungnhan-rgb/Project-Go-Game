@@ -310,7 +310,8 @@ void Button::drawButton(sf::RenderWindow& window) {
     boundingBox = button.getGlobalBounds();
 
     sf::Text text(font.zpix);
-    text.setString(innerText);
+    text.setString(sf::String::fromUtf8(innerText.begin(), innerText.end()));
+    std::cout << innerText << "\n";
     text.setCharacterSize(fontSize);
     sf::FloatRect textBoundingBox = text.getGlobalBounds();
     text.setPosition({position.x + (size.x - textBoundingBox.size.x) / 2, position.y + (size.y - fontSize) / 2});
@@ -667,6 +668,7 @@ void GameMenu::setPosition(sf::Vector2f pos) {
     
     saveButton.setPosition({position.x + menuMargin, 310});
     loadButton.setPosition({position.x + (size.x + menuMargin) / 2, 310});
+    configurationButton.setPosition({position.x + menuMargin, 390});
 
     indicator.setPosition({position.x + menuMargin, position.y + size.y - buttonHeight - menuMargin});
 }
@@ -689,6 +691,7 @@ void GameMenu::drawMenu(sf::RenderWindow& window) {
     
     saveButton.drawButton(window);
     loadButton.drawButton(window);
+    configurationButton.drawButton(window);
 
     gamemodeSelector.drawDropdownSelector(window);
 
@@ -707,6 +710,8 @@ bool GameMenu::hoverHandler(sf::Event::MouseMoved *mouseButtonEvent) {
     if (saveButton.hoverHandler(mouseButtonEvent)) {
     }
     if (loadButton.hoverHandler(mouseButtonEvent)) {
+    }
+    if (configurationButton.hoverHandler(mouseButtonEvent)) {
     }
     return false;
 }
@@ -728,6 +733,9 @@ bool GameMenu::pressedHandler(sf::Event::MouseButtonPressed *mouseButtonEvent) {
         return true;
     }
     if (loadButton.pressedHandler(mouseButtonEvent)) {
+        return true;
+    }
+    if (configurationButton.pressedHandler(mouseButtonEvent)) {
         return true;
     }
     return false;
@@ -752,6 +760,10 @@ bool GameMenu::releasedHandler(sf::Event::MouseButtonReleased *mouseButtonEvent)
     }
     if (loadButton.releasedHandler(mouseButtonEvent)) {
         popuplayer.loadpopup.turnVisible();
+        return true;
+    }
+    if (configurationButton.releasedHandler(mouseButtonEvent)) {
+        popuplayer.configpopup.turnVisible();
         return true;
     }
     return false;
@@ -1056,11 +1068,54 @@ void ConfigurationPopupWindow::drawWindow(sf::RenderWindow& window) {
 
     closeButton.drawButton(window);
 
-    stoneTextureSelector.drawDropdownSelector(window);
-    backgroundTextureSelector.drawDropdownSelector(window);
-
     musicSlider.drawSlider(window);
+    sf::Text titleMusicSlider(font.zpix);
+    titleMusicSlider.setString("Music volume");
+    titleMusicSlider.setFillColor(color);
+    titleMusicSlider.setCharacterSize(titlebarHeight - borderWidth * 3);
+    titleMusicSlider.setPosition({musicSlider.position.x, musicSlider.position.y - 40});
+    window.draw(titleMusicSlider);
+
     SFXSlider.drawSlider(window);
+    sf::Text titleSFXSlider(font.zpix);
+    titleSFXSlider.setString("SFX Volume");
+    titleSFXSlider.setFillColor(color);
+    titleSFXSlider.setCharacterSize(titlebarHeight - borderWidth * 3);
+    titleSFXSlider.setPosition({SFXSlider.position.x, SFXSlider.position.y - 40});
+    window.draw(titleSFXSlider);
+
+    musicSelector.drawDropdownSelector(window);
+    sf::Text titleMusicSelector(font.zpix);
+    titleMusicSelector.setString("Songs");
+    titleMusicSelector.setFillColor(color);
+    titleMusicSelector.setCharacterSize(titlebarHeight - borderWidth * 3);
+    titleMusicSelector.setPosition({musicSelector.position.x, musicSelector.position.y - 40});
+    window.draw(titleMusicSelector);
+
+    sfxSelector.drawDropdownSelector(window);
+    sf::Text titleSFXSelector(font.zpix);
+    titleSFXSelector.setString("SFX Themes");
+    titleSFXSelector.setFillColor(color);
+    titleSFXSelector.setCharacterSize(titlebarHeight - borderWidth * 3);
+    titleSFXSelector.setPosition({sfxSelector.position.x, sfxSelector.position.y - 40});
+    window.draw(titleSFXSelector);
+
+    stoneTextureSelector.drawDropdownSelector(window);
+    sf::Text titleStoneTextureSelector(font.zpix);
+    titleStoneTextureSelector.setString("Stone textures");
+    titleStoneTextureSelector.setFillColor(color);
+    titleStoneTextureSelector.setCharacterSize(titlebarHeight - borderWidth * 3);
+    titleStoneTextureSelector.setPosition({stoneTextureSelector.position.x, stoneTextureSelector.position.y - 40});
+    window.draw(titleStoneTextureSelector);
+
+    backgroundTextureSelector.drawDropdownSelector(window);
+    sf::Text titleBackgroundTextureSelector(font.zpix);
+    titleBackgroundTextureSelector.setString("Background textures");
+    titleBackgroundTextureSelector.setFillColor(color);
+    titleBackgroundTextureSelector.setCharacterSize(titlebarHeight - borderWidth * 3);
+    titleBackgroundTextureSelector.setPosition({backgroundTextureSelector.position.x, backgroundTextureSelector.position.y - 40});
+    window.draw(titleBackgroundTextureSelector);
+
 
     sf::RectangleShape border(
         {size.x, size.y}
@@ -1086,6 +1141,10 @@ bool ConfigurationPopupWindow::hoverHandler(sf::Event::MouseMoved *mouseButtonEv
     if (stoneTextureSelector.hoverHandler(mouseButtonEvent)) {
     }
     if (backgroundTextureSelector.hoverHandler(mouseButtonEvent)) {
+    }
+    if (musicSelector.hoverHandler(mouseButtonEvent)) {
+    }
+    if (sfxSelector.hoverHandler(mouseButtonEvent)) {
     }
     if (musicSlider.hoverHandler(mouseButtonEvent)) {
     }
@@ -1113,6 +1172,12 @@ bool ConfigurationPopupWindow::pressedHandler(sf::Event::MouseButtonPressed *mou
     if (backgroundTextureSelector.pressedHandler(mouseButtonEvent)) {
         return true;
     }
+    if (musicSelector.pressedHandler(mouseButtonEvent)) {
+        return true;
+    }
+    if (sfxSelector.pressedHandler(mouseButtonEvent)) {
+        return true;
+    }
     if (musicSlider.pressedHandler(mouseButtonEvent)) {
         return true;
     }
@@ -1127,10 +1192,10 @@ bool ConfigurationPopupWindow::pressedHandler(sf::Event::MouseButtonPressed *mou
 bool ConfigurationPopupWindow::releasedHandler(sf::Event::MouseButtonReleased *mouseButtonEvent) {
     if (!visible) return false;
     if (musicSlider.releasedHandler(mouseButtonEvent)) {
-        return true;
+        // return true;
     }
     if (SFXSlider.releasedHandler(mouseButtonEvent)) {
-        return true;
+        // return true;
     }
     if (closeButton.releasedHandler(mouseButtonEvent)) {
         visible = false;
@@ -1140,6 +1205,12 @@ bool ConfigurationPopupWindow::releasedHandler(sf::Event::MouseButtonReleased *m
         return true;
     }
     if (backgroundTextureSelector.releasedHandler(mouseButtonEvent)) {
+        return true;
+    }
+    if (musicSelector.releasedHandler(mouseButtonEvent)) {
+        return true;
+    }
+    if (sfxSelector.releasedHandler(mouseButtonEvent)) {
         return true;
     }
     if (boundingBox.contains(sf::Vector2f(mouseButtonEvent->position.x, mouseButtonEvent->position.y))) {

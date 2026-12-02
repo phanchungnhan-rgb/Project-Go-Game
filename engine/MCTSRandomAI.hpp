@@ -188,6 +188,11 @@ struct MCTSBOT {
             }
         }
 
+        if (candidate_child == nullptr) {
+            gameSession.passTurn(root->movement.owner);
+            return {0, 0};
+        }
+
         // placeStone(candidate_child->x, candidate_child->y, side); // move in engine
         root = candidate_child; // move in AI
         gameSession.placeStone(root->movement.position, root->movement.owner); // move in AI's gameSession

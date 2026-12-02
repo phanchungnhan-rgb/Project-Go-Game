@@ -20,6 +20,7 @@
 
 
 extern MCTSBOT mctsR;
+extern MinimaxAI minimaxAI;
 
 extern int gamemode_flag; 
 // 0 : play with human
