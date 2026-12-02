@@ -8,14 +8,18 @@ namespace texture {
         sf::Texture white;
 
         bool loadTexture(int index) {
-            if (!black.loadFromFile("assets/textures/stone_black_" + std::to_string(index) + ".png")) {
+            sf::Texture nextBlack;
+            sf::Texture nextWhite;
+            if (!nextBlack.loadFromFile("assets/textures/stone_black_" + std::to_string(index) + ".png")) {
                 return false;
             }
-            black.setSmooth(true);
-            if (!white.loadFromFile("assets/textures/stone_white_" + std::to_string(index) + ".png")) {
+            if (!nextWhite.loadFromFile("assets/textures/stone_white_" + std::to_string(index) + ".png")) {
                 return false;
             }
-            white.setSmooth(true);
+            nextBlack.setSmooth(true);
+            nextWhite.setSmooth(true);
+            black = std::move(nextBlack);
+            white = std::move(nextWhite);
             CONSOLE_LOG("LOADED STONE TEXTURES");
             return true;
         }

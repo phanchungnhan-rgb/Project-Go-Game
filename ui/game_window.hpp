@@ -462,7 +462,7 @@ public:
         closeButton.setFontSize(closeButton.size.x - borderWidth * 2);
 
         stoneTextureSelector.addSelection("Marble");
-        stoneTextureSelector.addSelection("Gliter");
+        stoneTextureSelector.addSelection("Glitter");
         stoneTextureSelector.addSelection("Post apocalyptic");
         stoneTextureSelector.setPosition({position.x + 80, position.y + titlebarHeight + 80});
         stoneTextureSelector.setFillColor(sf::Color(0, 0, 255));
