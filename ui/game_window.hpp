@@ -419,7 +419,7 @@ private:
 
 class ConfigurationPopupWindow {
 public:
-    std::string titleString = "Load";
+    std::string titleString = "Settings";
     float titlebarHeight = 40;
     float borderWidth = 5;
     float margin = 40;
@@ -446,7 +446,7 @@ public:
     Slider musicSlider;
     Slider SFXSlider;
 
-    bool visible = true;
+    bool visible = false;
 
     ConfigurationPopupWindow(): closeButton({titlebarHeight , titlebarHeight}, "X"), 
     stoneTextureSelector({200, 40}, "Marble"), 
