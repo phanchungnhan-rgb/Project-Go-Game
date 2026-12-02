@@ -104,8 +104,8 @@ bool GameWindow::pixelToBoardPosition(
 // this look very bad, gotta change somehow
 bool isSomethingHovered; // only check for this if the condition is not a hoverHandler
 void GameWindow::MouseMoveEventHandler(sf::Event::MouseMoved *mouseButtonEvent) {
-    std::cout << "new mouse x: " << mouseButtonEvent->position.x << std::endl;
-    std::cout << "new mouse y: " << mouseButtonEvent->position.y << std::endl;
+    //std::cout << "new mouse x: " << mouseButtonEvent->position.x << std::endl;
+    //std::cout << "new mouse y: " << mouseButtonEvent->position.y << std::endl;
 
     isSomethingHovered = false;
 
@@ -313,7 +313,7 @@ void Button::drawButton(sf::RenderWindow& window) {
 
     sf::Text text(font.zpix);
     text.setString(sf::String::fromUtf8(innerText.begin(), innerText.end()));
-    std::cout << innerText << "\n";
+    //std::cout << innerText << "\n";
     text.setCharacterSize(fontSize);
     sf::FloatRect textBoundingBox = text.getGlobalBounds();
     text.setPosition({position.x + (size.x - textBoundingBox.size.x) / 2, position.y + (size.y - fontSize) / 2});
