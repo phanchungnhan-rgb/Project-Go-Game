@@ -513,7 +513,7 @@ Because `struct Game` is the single source of truth shared across the engine, ev
    All gameplay entry points—`stonePlaceEvent` (lines 54–64), `moveWithMCTSRandom` (lines 24–29), `moveWithMinimaxAI` (lines 31–36), `AIMoveEvent` (lines 38–52), `undoEvent` (lines 76–86), and `redoEvent` (lines 88–98)—delegate directly to `mainGame.placeStone`, `mainGame.undoMove`, and `mainGame.redoMove`. Consequently, captures performed by either human players or AI bots (`MCTSBOT` and `MinimaxAI`) and 2-ply AI undo/redo operations automatically keep `mainGame.capturedStones` accurate without modifying a single line in `handler.cpp`.
 
 2. **User Interface (`ui/game_window.cpp`) — Direct `O(1)` HUD Integration:**
-   `GameMenu::drawMenu` (`ui/game_window.cpp:680–699`) and `TurnIndicator::drawIndicator` (`ui/game_window.cpp:621–654`) already read directly from the global `mainGame` instance every frame. To display prisoner counts on the right sidebar (`x = 800..1180`), a single `sf::Text` label can be drawn inside `GameMenu::drawMenu` with zero extra computation:
+   `GameMenu::drawMenu` (`ui/game_window.cpp:682–701`) and `TurnIndicator::drawIndicator` (`ui/game_window.cpp:623–656`) already read directly from the global `mainGame` instance every frame. To display prisoner counts on the right sidebar (`x = 800..1180`), a single `sf::Text` label can be drawn inside `GameMenu::drawMenu` with zero extra computation:
    ```cpp
    sf::Text captureLabel(font.zpix);
    captureLabel.setString(

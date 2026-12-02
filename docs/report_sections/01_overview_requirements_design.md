@@ -117,17 +117,17 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 ### 3.2 User Interface Requirements
 
 - **Graphical 19×19 Go Board — Implemented (`GameWindow::drawBoard`):**  
-  Renders a textured 760×760 px board surface containing 19 horizontal and 19 vertical white grid lines spaced 40 px apart, textured black and white stones with subtle deterministic placement jitter, and a semi-transparent ghost preview stone (`alpha = 50`) under the mouse cursor. *(Note: Star points/hoshi markers and algebraic A–T / 1–19 coordinate labels are not drawn.)*
+  Renders a textured 760×760 px board surface containing 19 horizontal and 19 vertical white grid lines spaced 40 px apart, textured black and white stones with subtle deterministic placement jitter, and a semi-transparent ghost preview stone (`alpha = 120`) under the mouse cursor. *(Note: Star points/hoshi markers and algebraic A–T / 1–19 coordinate labels are not drawn.)*
 - **Sidebar Control Panel — Implemented (`GameMenu`):**  
-  Positioned on the right (`x = 800`, width `380` px), providing interactive controls for `UNDO`, `REDO`, `PASS`, a game mode `DropdownSelector`, `SAVE`, `LOAD`, a configuration button (`[*]`), and a `TurnIndicator`.
+  Positioned on the right (`x = 800`, width `380` px), providing interactive controls for `UNDO`, `REDO`, `PASS`, a game mode `DropdownSelector`, `SAVE`, `LOAD`, a configuration button (`[*]`), and a `TurnIndicator` aligned cleanly along the bottom margin.
 - **Turn Indicator — Implemented (`TurnIndicator`):**  
-  Displays `"Black turn"` or `"White turn"` dynamically derived from `!mainGame.previous_moves.back().owner`, accompanied by a translucent preview circle of the active player's color.
+  Displays `"Black turn"` or `"White turn"` dynamically derived from `!mainGame.previous_moves.back().owner`, accompanied by a circular preview rendered with the active player's current stone texture (`texture::Stone::black` or `texture::Stone::white`).
 - **Toast Notification System — Implemented (`NotificationQueue`):**  
   Displays stacked blue notification banners in the top-left corner (`timeout = 1000` ms) with notification audio feedback (currently triggered by Save and Load popup events such as `"Game saved!"`, `"Name already existed"`, `"Game loaded"`, and `"Failed to load game"`).
 - **Modal Popup Windows — Implemented (`PopupWindowLayer`):**
   - `SavePopupWindow`: Interactive text input (`Input`) with auto-suggested filename (`save1`–`save68`), duplicate check, and `save` button.
   - `LoadPopupWindow`: Scrollable, stencil-clipped list of saved `.txt` games from `.\saves`.
-  - `ConfigurationPopupWindow`: Customization dialog for stone textures, background textures, music tracks, SFX themes, music volume slider, and SFX volume slider. *(Minor codebase quirk: `ConfigurationPopupWindow` initializes with `visible = true` so it opens at startup, and its `titleString` member defaults to `"Load"` rather than `"Settings"`.)*
+  - `ConfigurationPopupWindow`: Customization dialog (titled `"Settings"`, initialized hidden with `visible = false` until opened via `[*]`) for stone textures, background textures, music tracks, SFX themes, music volume slider, and SFX volume slider.
 - **Scoreboard / Captured Stone Counter / New Game Button — Not Implemented in UI:**  
   No on-screen captured-stone counter, end-game score summary popup, or dedicated "New Game / Reset" button exists in `GameMenu`.
 
@@ -175,7 +175,7 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 ### 3.7 Save and Load Functionality
 
 - **Text-Based Save/Load — Implemented (`Game::saveGame`, `Game::loadGame`, `handler.cpp`, `game_window.cpp`):**
-  - Saves are stored as plain-text `.txt` files inside `./saves/` (the directory must exist prior to saving; `SavePopupWindow` notifies `"Can't open save folder"` if `.\saves` cannot be enumerated).
+  - Saves are stored as plain-text `.txt` files inside `./saves/` (`GameWindow::run()` automatically creates the directory on startup via `std::filesystem::create_directories("saves")`).
   - File format:
     1. Line 1: `gamemode_flag` (`0`, `1`, or `2`).
     2. Line 2: Last mover's `owner` (`0` or `1`, stored as `previous_moves.back().owner` on save and read into `turn` on load).
@@ -185,12 +185,12 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 ### 3.8 Optional Features and Customization
 
 - **Board & Stone Themes — Implemented (`ui/assets.hpp/.cpp`, `ConfigurationPopupWindow`):**
-  - Stone texture packs: Index `0` (`"Marble"`) and Index `1` (`"Gliter"`) exist in `assets/textures/stone_{black,white}_{0,1}.png`. *(Index `2`, `"Post apocalyptic"`, appears in the dropdown list but has no corresponding `.png` files in `assets/textures/`.)*
+  - Stone texture packs: All three selectable packs—Index `0` (`"Marble"`), Index `1` (`"Glitter"`), and Index `2` (`"Post apocalyptic"`)—are backed by `assets/textures/stone_{black,white}_{0,1,2}.png` and loaded atomically with smooth texture filtering (`setSmooth(true)`) via `texture::Stone::loadTexture(int index)`.
   - Background texture packs: Index `0` (`"Sandy"`) and Index `1` (`"Stone"`) swap board, sidebar, popup window, and wallpaper textures (`assets/textures/background_*_{0,1}.png`).
 - **Audio & Music Customization — Implemented:**
   - Three looping background music tracks (`assets/audio/music/background_{0,1,2}.mp3`: `"Hotel California"`, `"Tiny lil adiantum"`, `"Cirno go go"`).
   - Two SFX themes (`assets/audio/sfx/{stone,button,slide,notification}_{0,1}.wav`: `"Half life"` and `東方Project`).
-  - Continuous `Slider` controls for Music Volume and SFX Volume (`0.0` to `1.0`, mapped to SFML's `0`–`100` scale). *(Note: `audio::SFX::setVolume` adjusts `stone`, `button`, and `slide`, leaving `notification` at its default volume.)*
+  - Continuous `Slider` controls for Music Volume and SFX Volume (`0.0` to `1.0`, mapped to SFML's `0`–`100` scale across `stone`, `button`, `slide`, and `notification` SFX channels).
 - **UTF-8 Font Support — Implemented:**  
   Uses `assets/fonts/zpix.ttf` with `sf::String::fromUtf8(...)` in `Button::drawButton` to render Unicode labels such as `東方Project`.
 
@@ -219,7 +219,7 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 | **State Mgmt** | Undo / Redo History | Implemented | Up to `UNDOSTSZ = 500` moves; 2-ply in AI mode |
 | **State Mgmt** | New Game / Restart Button | Not Implemented | No UI reset button |
 | **Persistence** | Save & Load Game (`.txt` files) | Implemented | Saves mode, turn, 19×19 board (no move history) |
-| **Optional** | Stone/Board Themes, Music/SFX Themes, Volume Sliders, Toasts | Implemented | 2 stone themes + 2 bg themes + 3 songs + 2 SFX packs |
+| **Optional** | Stone/Board Themes, Music/SFX Themes, Volume Sliders, Toasts | Implemented | 3 stone themes + 2 bg themes + 3 songs + 2 SFX packs |
 
 ---
 
@@ -234,7 +234,7 @@ The project is organized into four source directories (`controller/`, `engine/`,
 | `CMakeLists.txt` | Build Config | Targets `DebugUtil`, `Engine`, `NoGoNoLife`, `copy_assets` | Configures CMake ≥ 3.23, builds vendored SFML 3.1.0 (audio on, network off), links libraries, and copies `assets/` into build output. |
 | `controller/main.hpp`, `controller/main.cpp` | `NoGoNoLife` | `main()` | Application entry point: instantiates `GameWindow`, initializes `mctsR.init()`, and launches `gameWindow.run()`. |
 | `controller/systemutil.hpp`, `controller/systemutil.cpp` | `NoGoNoLife` | `utf82u32()`, `currentPath()`, `listFilesOnly()` | Utility helpers for UTF-8 to UTF-32 conversion and Win32 directory file listing (`FindFirstFile` / `FindNextFile`) used by Save/Load popups. |
-| `debug/log.hpp`, `debug/log.cpp` | `DebugUtil` | `CONSOLE_LOG(char *argtype, ...)` | Variadic console logger that prefixes diagnostic messages with a `UTC+0` timestamp via `gmtime` and `asctime`. |
+| `debug/log.hpp`, `debug/log.cpp` | `DebugUtil` | `CONSOLE_LOG(const char *argtype, ...)` | Variadic console logger that prefixes diagnostic messages with a `UTC+0` timestamp via `gmtime` and `asctime`, using standard `va_arg` promotions and `va_end`. |
 | `engine/engine.hpp`, `engine/engine.cpp` | `Engine` | `go::Cord2i`, `go::Set2i`, `struct Move`, `struct Game`, `mainGame`, `INVALID_MOVE()`, `root()`, `mergeDSU()`, `removeDSU()`, `recalculateDSU()`, `isValidMove()`, `placeStone()`, `passTurn()`, `undoMove()`, `redoMove()`, `saveGame()`, `loadGame()` | Core Go rules engine: 19×19 padded board, DSU connected-group manager, bitmask liberty sets, move validation (suicide + Simple Ko), captures, undo/redo stacks, and text file persistence. |
 | `engine/handler.hpp`, `engine/handler.cpp` | `Engine` | `mctsR`, `minimaxAI`, `gamemode_flag`, `switchGamemodeEvent()`, `moveWithMCTSRandom()`, `moveWithMinimaxAI()`, `AIMoveEvent()`, `stonePlaceEvent()`, `turnPassEvent()`, `undoEvent()`, `redoEvent()`, `saveGame()`, `loadGame()` | Mediator/controller layer decoupling UI events from `mainGame` and the two AI engines; manages mode-specific turn dispatch and 1-ply vs. 2-ply Undo/Redo. |
 | `engine/MCTSRandomAI.hpp`, `engine/MCTSRandomAI.cpp` | `Engine` | `struct MoveNode`, `struct MCTSBOT`, `normlizeScore()`, `moveWithScore()`, `roughScoring()`, `simulateRandomPlay()` | Monte Carlo Tree Search AI with UCB1 + heuristic bias, random playout simulator, tactical move evaluator, and iterative flood-fill area scorer. |

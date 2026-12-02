@@ -46,12 +46,12 @@ The board dimension is hardcoded at compile time via `#define BOARDSIZE 19` in `
 
 **Current Limitation:**  
 - `Game::isValidMove()` currently enforces the basic **simple Ko** rule by comparing against only the immediately preceding single-stone capture in `previous_moves.back()`, which cannot detect longer multi-move cycles such as triple Ko (positional superko).
-- `Game::saveGame()` and `Game::loadGame()` in `engine/engine.cpp` use fixed-size C buffers (`char file_path[50] = "./saves/"; strcat(...)`) and `fscanf` without bounds or format validation, discard the move history upon loading (`previous_moves.clear()`), and rely on the `./saves` directory already existing. Furthermore, `handler.cpp::loadGame()` only reinitializes `mctsR.init()` for `gamemode_flag == 1`, omitting `minimaxAI.init()` when loading a `gamemode_flag == 2` save file.
+- `Game::saveGame()` and `Game::loadGame()` in `engine/engine.cpp` use fixed-size C buffers (`char file_path[50] = "./saves/"; strcat(...)`) and `fscanf` without bounds or format validation, and discard the move history upon loading (`previous_moves.clear()`). Furthermore, `handler.cpp::loadGame()` only reinitializes `mctsR.init()` for `gamemode_flag == 1`, omitting `minimaxAI.init()` when loading a `gamemode_flag == 2` save file.
 
 **Proposed Enhancement:**
 - **Zobrist Hashing & Positional Superko:** Maintain an incrementally updated 64-bit Zobrist hash of the board state inside `Game` and store visited hashes in an `std::unordered_set<uint64_t>` to detect any repeated board position in `O(1)` time.
 - **Standard SGF (Smart Game Format) Support:** Save and load matches in standard `.sgf` format so games can be exported to and imported from external Go tools (e.g., Sabaki, KataGo, GNU Go), while preserving the full move sequence, player metadata, and undo/redo history.
-- **Safe Modern File Handling:** Replace `char[50]`/`strcat`/`fopen`/`fscanf` with `std::filesystem::path`, automatic creation of `./saves` via `std::filesystem::create_directories`, strict parse error checking, and complete AI state resynchronization (`minimaxAI.init()` as well as `mctsR.init()`) in `handler.cpp::loadGame()`.
+- **Safe Modern File Handling:** Replace `char[50]`/`strcat`/`fopen`/`fscanf` with `std::filesystem::path`, strict parse error checking, and complete AI state resynchronization (`minimaxAI.init()` as well as `mctsR.init()`) in `handler.cpp::loadGame()`.
 
 ---
 
@@ -59,16 +59,14 @@ The board dimension is hardcoded at compile time via `#define BOARDSIZE 19` in `
 
 **Current Limitation:**  
 - `engine/engine.hpp` includes MSVC/x86-specific intrinsics (`<intrin.h>`, `_BitScanForward`, `__popcnt`), and `controller/systemutil.cpp` only implements `listFilesOnly()` under `#elif _WIN32` using Win32 `FindFirstFile`/`FindNextFile` (leaving `#ifdef __linux__` and `#elif __APPLE__` empty).
-- Several small UI and asset-loading quirks exist in `ui/game_window.cpp` and `ui/assets.cpp`:
-  - `ConfigurationPopupWindow` initializes with `visible = true` and `titleString = "Load"` instead of `visible = false` and `"Settings"`.
+- Several small UI and interaction quirks remain in `ui/game_window.cpp` and `engine/handler.cpp`:
   - `MouseButtonReleasedEventHandler()` plays `audio::SFX::placeStone()` even when `stonePlaceEvent(boardX, boardY)` returns `false` for an invalid move, `moveWithMCTSRandom()` / `moveWithMinimaxAI()` always return `1` regardless of whether `mainGame.placeStone()` succeeded (Section 7, `SP-10`), and `Game::placeStone()` / `Game::passTurn()` never update the `Game::turn` field (Section 7, `TS-08`).
   - `LoadPopupWindow::releasedHandler()` computes a list `index` without verifying `0 <= index < namelist.size()` before indexing `namelist[index]`, and `LoadPopupWindow::turnVisible()` strips 4 characters (`pop_back()` x 4) without checking filename length or `.txt` suffix.
-  - `texture::Stone::loadTexture()` calls `setSmooth(true)` inside the load-failure branch rather than on success, and `audio::SFX::setVolume()` updates `stone`, `button`, and `slide` but omits `notification`.
-  - The game window uses a fixed `1200x800` `sf::Style::Titlebar` layout without resize support or invalid-move feedback notifications.
+  - The game window uses a fixed `1200x800` (`sf::Style::Titlebar | sf::Style::Close`) layout without resize support or invalid-move feedback notifications.
 
 **Proposed Enhancement:**
 - **Standard C++20 Portability:** Replace `__popcnt` with `std::popcount` (`<bit>`) and replace Win32 directory enumeration with `std::filesystem::directory_iterator` so `NoGoNoLife` builds cleanly with MSVC, GCC, and Clang on Windows, Linux, and macOS.
-- **UI Robustness & User Feedback:** Fix the popup initialization, bounds checks, texture smoothing, and SFX gating above; trigger `notifications.requestNotification(...)` with specific reasons when a move is rejected (e.g., *"Occupied intersection"*, *"Suicide move forbidden"*, or *"Ko rule violation"*); and support resizable windows with dynamic viewport scaling.
+- **UI Robustness & User Feedback:** Fix the load-list bounds checks and SFX gating above; trigger `notifications.requestNotification(...)` with specific reasons when a move is rejected (e.g., *"Occupied intersection"*, *"Suicide move forbidden"*, or *"Ko rule violation"*); and support resizable windows with dynamic viewport scaling.
 
 ---
 
@@ -90,7 +88,7 @@ Currently `CMakeLists.txt` disables SFML networking (`set(SFML_BUILD_NETWORK OFF
 | :--- | :--- | :--- | :--- |
 | **High** | End-game two-pass detection, Komi scoring popup, and Restart button | `engine/handler.cpp`, `engine/MCTSRandomAI.cpp`, `ui/game_window.cpp` | Completes the full Go match lifecycle from start to final score |
 | **High** | Asynchronous AI thread + RAII memory management for `MoveNode` | `engine/MCTSRandomAI.hpp`, `ui/game_window.cpp` | Eliminates 2.2 s UI freezes and prevents heap memory leaks |
-| **High** | UI/save-load bug fixes (bounds checks, SFX gating, `minimaxAI.init()`, safe I/O) | `engine/engine.cpp`, `engine/handler.cpp`, `ui/game_window.cpp`, `ui/assets.cpp` | Eliminates crashes/edge-case bugs and improves user feedback |
+| **High** | UI/save-load bug fixes (load-list bounds checks, SFX gating, `minimaxAI.init()`, safe I/O) | `engine/engine.cpp`, `engine/handler.cpp`, `ui/game_window.cpp` | Eliminates crashes/edge-case bugs and improves user feedback |
 | **Medium** | Alpha-beta pruning for `MinimaxAI` & pattern/RAVE playouts for `MCTSBOT` | `engine/MinimaxAI.cpp`, `engine/MCTSRandomAI.cpp` | Substantially stronger and more strategic AI opponent |
 | **Medium** | Runtime 9x9 / 13x13 / 19x19 board sizes, star points, last-move marker | `engine/engine.hpp`, `ui/game_window.cpp` | Better accessibility for beginners and clearer board readability |
 | **Medium** | Zobrist hashing (Positional Superko) & standard SGF import/export | `engine/engine.hpp`, `engine/engine.cpp` | Tournament-accurate rules and interoperability with external Go tools |

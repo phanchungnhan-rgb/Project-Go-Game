@@ -1288,7 +1288,7 @@ Objective:        Verify MCTS AI mode (gamemode_flag==1) initializes and generat
 Initial State:    Empty board, switchGamemodeEvent(1), Black plays (10,10)
 Input:            AIMoveEvent() [MCTSBOT with 250ms budget]
 Expected:         moved==true, valid White stone placed on board
-Actual:           moved=true, aiPos=(5,5)
+Actual:           moved=true, aiPos=(10,11)
 Status:           PASS
 Related Function: switchGamemodeEvent(), stonePlaceEvent(), AIMoveEvent(), MCTSBOT::ourTurn()
 --------------------------------------------------------------------------------
@@ -1354,7 +1354,7 @@ Objective:        Verify MCTSBOT(1, 150) terminates cleanly near its thinking bu
 Initial State:    Black stone at (10,10); MCTSBOT with 150ms budget
 Input:            bot.ourTurn()
 Expected:         legal move returned within bounded time (<2000ms)
-Actual:           move=(9,9), legal=true, elapsedMs=151
+Actual:           move=(9,10), legal=true, elapsedMs=151
 Status:           PASS
 Related Function: MCTSBOT::init(), MCTSBOT::ourTurn(), MoveNode::expandNode(), simulateRandomPlay()
 --------------------------------------------------------------------------------
@@ -1365,7 +1365,7 @@ Objective:        Verify turnPassEvent() in MCTS mode calls opponentPass() and a
 Initial State:    Empty board, gamemode_flag=1 (MCTS)
 Input:            turnPassEvent(); AIMoveEvent();
 Expected:         aiMoved==true and valid move or pass returned
-Actual:           aiMoved=true, mv=(10,15)
+Actual:           aiMoved=true, mv=(5,5)
 Status:           PASS
 Related Function: turnPassEvent(), MCTSBOT::opponentPass(), AIMoveEvent()
 --------------------------------------------------------------------------------

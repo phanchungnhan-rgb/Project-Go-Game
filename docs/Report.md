@@ -141,17 +141,17 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 ### 3.2 User Interface Requirements
 
 - **Graphical 19×19 Go Board — Implemented (`GameWindow::drawBoard`):**  
-  Renders a textured 760×760 px board surface containing 19 horizontal and 19 vertical white grid lines spaced 40 px apart, textured black and white stones with subtle deterministic placement jitter, and a semi-transparent ghost preview stone (`alpha = 50`) under the mouse cursor. *(Note: Star points/hoshi markers and algebraic A–T / 1–19 coordinate labels are not drawn.)*
+  Renders a textured 760×760 px board surface containing 19 horizontal and 19 vertical white grid lines spaced 40 px apart, textured black and white stones with subtle deterministic placement jitter, and a semi-transparent ghost preview stone (`alpha = 120`) under the mouse cursor. *(Note: Star points/hoshi markers and algebraic A–T / 1–19 coordinate labels are not drawn.)*
 - **Sidebar Control Panel — Implemented (`GameMenu`):**  
-  Positioned on the right (`x = 800`, width `380` px), providing interactive controls for `UNDO`, `REDO`, `PASS`, a game mode `DropdownSelector`, `SAVE`, `LOAD`, a configuration button (`[*]`), and a `TurnIndicator`.
+  Positioned on the right (`x = 800`, width `380` px), providing interactive controls for `UNDO`, `REDO`, `PASS`, a game mode `DropdownSelector`, `SAVE`, `LOAD`, a configuration button (`[*]`), and a `TurnIndicator` aligned cleanly along the bottom margin.
 - **Turn Indicator — Implemented (`TurnIndicator`):**  
-  Displays `"Black turn"` or `"White turn"` dynamically derived from `!mainGame.previous_moves.back().owner`, accompanied by a translucent preview circle of the active player's color.
+  Displays `"Black turn"` or `"White turn"` dynamically derived from `!mainGame.previous_moves.back().owner`, accompanied by a circular preview rendered with the active player's current stone texture (`texture::Stone::black` or `texture::Stone::white`).
 - **Toast Notification System — Implemented (`NotificationQueue`):**  
   Displays stacked blue notification banners in the top-left corner (`timeout = 1000` ms) with notification audio feedback (currently triggered by Save and Load popup events such as `"Game saved!"`, `"Name already existed"`, `"Game loaded"`, and `"Failed to load game"`).
 - **Modal Popup Windows — Implemented (`PopupWindowLayer`):**
   - `SavePopupWindow`: Interactive text input (`Input`) with auto-suggested filename (`save1`–`save68`), duplicate check, and `save` button.
   - `LoadPopupWindow`: Scrollable, stencil-clipped list of saved `.txt` games from `.\saves`.
-  - `ConfigurationPopupWindow`: Customization dialog for stone textures, background textures, music tracks, SFX themes, music volume slider, and SFX volume slider. *(Minor codebase quirk: `ConfigurationPopupWindow` initializes with `visible = true` so it opens at startup, and its `titleString` member defaults to `"Load"` rather than `"Settings"`.)*
+  - `ConfigurationPopupWindow`: Customization dialog (titled `"Settings"`, initialized hidden with `visible = false` until opened via `[*]`) for stone textures, background textures, music tracks, SFX themes, music volume slider, and SFX volume slider.
 - **Scoreboard / Captured Stone Counter / New Game Button — Not Implemented in UI:**  
   No on-screen captured-stone counter, end-game score summary popup, or dedicated "New Game / Reset" button exists in `GameMenu`.
 
@@ -199,7 +199,7 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 ### 3.7 Save and Load Functionality
 
 - **Text-Based Save/Load — Implemented (`Game::saveGame`, `Game::loadGame`, `handler.cpp`, `game_window.cpp`):**
-  - Saves are stored as plain-text `.txt` files inside `./saves/` (the directory must exist prior to saving; `SavePopupWindow` notifies `"Can't open save folder"` if `.\saves` cannot be enumerated).
+  - Saves are stored as plain-text `.txt` files inside `./saves/` (`GameWindow::run()` automatically creates the directory on startup via `std::filesystem::create_directories("saves")`).
   - File format:
     1. Line 1: `gamemode_flag` (`0`, `1`, or `2`).
     2. Line 2: Last mover's `owner` (`0` or `1`, stored as `previous_moves.back().owner` on save and read into `turn` on load).
@@ -209,12 +209,12 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 ### 3.8 Optional Features and Customization
 
 - **Board & Stone Themes — Implemented (`ui/assets.hpp/.cpp`, `ConfigurationPopupWindow`):**
-  - Stone texture packs: Index `0` (`"Marble"`) and Index `1` (`"Gliter"`) exist in `assets/textures/stone_{black,white}_{0,1}.png`. *(Index `2`, `"Post apocalyptic"`, appears in the dropdown list but has no corresponding `.png` files in `assets/textures/`.)*
+  - Stone texture packs: All three selectable packs—Index `0` (`"Marble"`), Index `1` (`"Glitter"`), and Index `2` (`"Post apocalyptic"`)—are backed by `assets/textures/stone_{black,white}_{0,1,2}.png` and loaded atomically with smooth texture filtering (`setSmooth(true)`) via `texture::Stone::loadTexture(int index)`.
   - Background texture packs: Index `0` (`"Sandy"`) and Index `1` (`"Stone"`) swap board, sidebar, popup window, and wallpaper textures (`assets/textures/background_*_{0,1}.png`).
 - **Audio & Music Customization — Implemented:**
   - Three looping background music tracks (`assets/audio/music/background_{0,1,2}.mp3`: `"Hotel California"`, `"Tiny lil adiantum"`, `"Cirno go go"`).
   - Two SFX themes (`assets/audio/sfx/{stone,button,slide,notification}_{0,1}.wav`: `"Half life"` and `東方Project`).
-  - Continuous `Slider` controls for Music Volume and SFX Volume (`0.0` to `1.0`, mapped to SFML's `0`–`100` scale). *(Note: `audio::SFX::setVolume` adjusts `stone`, `button`, and `slide`, leaving `notification` at its default volume.)*
+  - Continuous `Slider` controls for Music Volume and SFX Volume (`0.0` to `1.0`, mapped to SFML's `0`–`100` scale across `stone`, `button`, `slide`, and `notification` SFX channels).
 - **UTF-8 Font Support — Implemented:**  
   Uses `assets/fonts/zpix.ttf` with `sf::String::fromUtf8(...)` in `Button::drawButton` to render Unicode labels such as `東方Project`.
 
@@ -243,7 +243,7 @@ This section specifies the functional and technical requirements for **NoGoNoLif
 | **State Mgmt** | Undo / Redo History | Implemented | Up to `UNDOSTSZ = 500` moves; 2-ply in AI mode |
 | **State Mgmt** | New Game / Restart Button | Not Implemented | No UI reset button |
 | **Persistence** | Save & Load Game (`.txt` files) | Implemented | Saves mode, turn, 19×19 board (no move history) |
-| **Optional** | Stone/Board Themes, Music/SFX Themes, Volume Sliders, Toasts | Implemented | 2 stone themes + 2 bg themes + 3 songs + 2 SFX packs |
+| **Optional** | Stone/Board Themes, Music/SFX Themes, Volume Sliders, Toasts | Implemented | 3 stone themes + 2 bg themes + 3 songs + 2 SFX packs |
 
 ---
 
@@ -258,7 +258,7 @@ The project is organized into four source directories (`controller/`, `engine/`,
 | `CMakeLists.txt` | Build Config | Targets `DebugUtil`, `Engine`, `NoGoNoLife`, `copy_assets` | Configures CMake ≥ 3.23, builds vendored SFML 3.1.0 (audio on, network off), links libraries, and copies `assets/` into build output. |
 | `controller/main.hpp`, `controller/main.cpp` | `NoGoNoLife` | `main()` | Application entry point: instantiates `GameWindow`, initializes `mctsR.init()`, and launches `gameWindow.run()`. |
 | `controller/systemutil.hpp`, `controller/systemutil.cpp` | `NoGoNoLife` | `utf82u32()`, `currentPath()`, `listFilesOnly()` | Utility helpers for UTF-8 to UTF-32 conversion and Win32 directory file listing (`FindFirstFile` / `FindNextFile`) used by Save/Load popups. |
-| `debug/log.hpp`, `debug/log.cpp` | `DebugUtil` | `CONSOLE_LOG(char *argtype, ...)` | Variadic console logger that prefixes diagnostic messages with a `UTC+0` timestamp via `gmtime` and `asctime`. |
+| `debug/log.hpp`, `debug/log.cpp` | `DebugUtil` | `CONSOLE_LOG(const char *argtype, ...)` | Variadic console logger that prefixes diagnostic messages with a `UTC+0` timestamp via `gmtime` and `asctime`, using standard `va_arg` promotions and `va_end`. |
 | `engine/engine.hpp`, `engine/engine.cpp` | `Engine` | `go::Cord2i`, `go::Set2i`, `struct Move`, `struct Game`, `mainGame`, `INVALID_MOVE()`, `root()`, `mergeDSU()`, `removeDSU()`, `recalculateDSU()`, `isValidMove()`, `placeStone()`, `passTurn()`, `undoMove()`, `redoMove()`, `saveGame()`, `loadGame()` | Core Go rules engine: 19×19 padded board, DSU connected-group manager, bitmask liberty sets, move validation (suicide + Simple Ko), captures, undo/redo stacks, and text file persistence. |
 | `engine/handler.hpp`, `engine/handler.cpp` | `Engine` | `mctsR`, `minimaxAI`, `gamemode_flag`, `switchGamemodeEvent()`, `moveWithMCTSRandom()`, `moveWithMinimaxAI()`, `AIMoveEvent()`, `stonePlaceEvent()`, `turnPassEvent()`, `undoEvent()`, `redoEvent()`, `saveGame()`, `loadGame()` | Mediator/controller layer decoupling UI events from `mainGame` and the two AI engines; manages mode-specific turn dispatch and 1-ply vs. 2-ply Undo/Redo. |
 | `engine/MCTSRandomAI.hpp`, `engine/MCTSRandomAI.cpp` | `Engine` | `struct MoveNode`, `struct MCTSBOT`, `normlizeScore()`, `moveWithScore()`, `roughScoring()`, `simulateRandomPlay()` | Monte Carlo Tree Search AI with UCB1 + heuristic bias, random playout simulator, tactical move evaluator, and iterative flood-fill area scorer. |
@@ -2593,7 +2593,7 @@ Because `struct Game` is the single source of truth shared across the engine, ev
    All gameplay entry points—`stonePlaceEvent` (lines 54–64), `moveWithMCTSRandom` (lines 24–29), `moveWithMinimaxAI` (lines 31–36), `AIMoveEvent` (lines 38–52), `undoEvent` (lines 76–86), and `redoEvent` (lines 88–98)—delegate directly to `mainGame.placeStone`, `mainGame.undoMove`, and `mainGame.redoMove`. Consequently, captures performed by either human players or AI bots (`MCTSBOT` and `MinimaxAI`) and 2-ply AI undo/redo operations automatically keep `mainGame.capturedStones` accurate without modifying a single line in `handler.cpp`.
 
 2. **User Interface (`ui/game_window.cpp`) — Direct `O(1)` HUD Integration:**
-   `GameMenu::drawMenu` (`ui/game_window.cpp:680–699`) and `TurnIndicator::drawIndicator` (`ui/game_window.cpp:621–654`) already read directly from the global `mainGame` instance every frame. To display prisoner counts on the right sidebar (`x = 800..1180`), a single `sf::Text` label can be drawn inside `GameMenu::drawMenu` with zero extra computation:
+   `GameMenu::drawMenu` (`ui/game_window.cpp:682–701`) and `TurnIndicator::drawIndicator` (`ui/game_window.cpp:623–656`) already read directly from the global `mainGame` instance every frame. To display prisoner counts on the right sidebar (`x = 800..1180`), a single `sf::Text` label can be drawn inside `GameMenu::drawMenu` with zero extra computation:
    ```cpp
    sf::Text captureLabel(font.zpix);
    captureLabel.setString(
@@ -2624,7 +2624,7 @@ Because `struct Game` is the single source of truth shared across the engine, ev
 
 ## 7. Testing
 
-This section documents the systematic verification of the **NoGoNoLife** Go engine (`engine/` and `debug/`) against commit `c05ffaf` (repository HEAD). Rather than relying solely on ad-hoc manual clicking, all core rules, state transitions, AI routines, and persistence logic were verified through a standalone, reproducible C++ test executable compiled directly against the project's actual engine implementation.
+This section documents the systematic verification of the **NoGoNoLife** Go engine (`engine/` and `debug/`) against commit `2b921d3` (repository HEAD). Rather than relying solely on ad-hoc manual clicking, all core rules, state transitions, AI routines, and persistence logic were verified through a standalone, reproducible C++ test executable compiled directly against the project's actual engine implementation.
 
 ---
 
@@ -2643,7 +2643,7 @@ To verify the real game logic without modifying any existing project source file
 - **Operating System:** Windows (x86_64)
 - **Compiler:** `g++ 16.2.0` (`-std=c++17 -O2 -Wno-write-strings`) invoked via `tests/build_and_run.ps1` (portable CMake target also defined in `tests/CMakeLists.txt`)
 - **Command Executed:** `powershell -ExecutionPolicy Bypass -File tests/build_and_run.ps1`
-- **Target Codebase State:** `c05ffaf` (zero modifications to existing `engine/`, `ui/`, `controller/`, or `debug/` files)
+- **Target Codebase State:** `2b921d3` (zero modifications to existing `engine/`, `ui/`, `controller/`, or `debug/` files)
 - **Reproducible Artifacts & Raw Evidence:**
   - `tests/go_test_suite.cpp` — Complete C++ test driver (134 independent test cases)
   - `tests/saves/` — Temporary save files generated during Save/Load test execution
@@ -2856,14 +2856,14 @@ All actual results and pass/fail statuses below correspond verbatim to `docs/tes
 
 | Test Case ID | Feature Name | Category | Test Objective | Initial State | Test Input | Expected Result | Actual Result | Test Status | Related Function(s) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `AI-01` | AI Opponent (MCTS & Minimax) | Normal | Verify MCTS AI mode (`gamemode_flag==1`) initializes and generates a legal White stone via `AIMoveEvent()`. | Empty board, `switchGamemodeEvent(1)`, Black plays `(10,10)` | `AIMoveEvent()` [`MCTSBOT` with 250ms budget] | `moved==true`, valid White stone placed on board | `moved=true, aiPos=(5,5)` | **Pass** | `switchGamemodeEvent()`, `stonePlaceEvent()`, `AIMoveEvent()`, `MCTSBOT::ourTurn()` |
+| `AI-01` | AI Opponent (MCTS & Minimax) | Normal | Verify MCTS AI mode (`gamemode_flag==1`) initializes and generates a legal White stone via `AIMoveEvent()`. | Empty board, `switchGamemodeEvent(1)`, Black plays `(10,10)` | `AIMoveEvent()` [`MCTSBOT` with 250ms budget] | `moved==true`, valid White stone placed on board | `moved=true, aiPos=(10,11)` | **Pass** | `switchGamemodeEvent()`, `stonePlaceEvent()`, `AIMoveEvent()`, `MCTSBOT::ourTurn()` |
 | `AI-02` | AI Opponent (MCTS & Minimax) | Normal | Verify Minimax AI mode (`gamemode_flag==2`) initializes and generates a legal White stone via `AIMoveEvent()`. | Empty board, `switchGamemodeEvent(2)`, Black plays `(10,10)` | `AIMoveEvent()` [`MinimaxAI`] | `moved==true`, valid White stone placed on board | `moved=true, aiPos=(9,9)` | **Pass** | `switchGamemodeEvent()`, `AIMoveEvent()`, `MinimaxAI::ourMove()` |
 | `AI-03` | AI Opponent (MCTS & Minimax) | Invalid | Verify `AIMoveEvent()` returns `false` in PvP mode (`flag==0`) and when it is still Black's turn. | 1) PvP with White to move; 2) MCTS mode with Black to move | `AIMoveEvent()` in both states | `rPvP==false`, `rBlackTurn==false` | `rPvP=false, rBlackTurn=false` | **Pass** | `AIMoveEvent()` |
 | `AI-04` | AI Opponent (MCTS & Minimax) | Invalid | Verify `moveWithScore()` returns `NaN` (`INVALID_SIM`) for occupied and out-of-bounds moves. | Black stone at `(10,10)` | `moveWithScore(g, {10,10}, 1)` and `moveWithScore(g, {0,0}, 1)` | Both return `NaN` | `isnan(occupied)=true, isnan(oob)=true` | **Pass** | `moveWithScore()` |
 | `AI-05` | AI Opponent (MCTS & Minimax) | Special | Verify `moveWithScore()` gives positive bonus for capturing and clamps eye-filling penalty to `-1.0`. | 1) `B(10,10)` in atari; 2) White 4-stone diamond around own eye `(10,10)` | `moveWithScore` for capture vs eye-fill | `capScore > 0.0` and `eyeScore == -1.0` | `capScore=0.300000, eyeScore=-1.000000` | **Pass** | `moveWithScore()`, `normlizeScore()` |
 | `AI-06` | AI Opponent (MCTS & Minimax) | Special | Verify `moveWithScore()` rewards escaping atari positively and penalizes self-atari negatively. | 1) `W(10,10)` in atari escaping at `(10,11)`; 2) `W(1,1)` self-atari next to `B(1,2)` | `moveWithScore(gEsc, {10,11}, 1)` vs `moveWithScore(gSelf, {1,1}, 1)` | `escScore > 0.0` and `selfScore < 0.0` | `escScore=0.400000, selfScore=-0.200000` | **Pass** | `moveWithScore()`, `normlizeScore()` |
-| `AI-07` | AI Opponent (MCTS & Minimax) | Special | Verify `MCTSBOT(1, 150)` terminates cleanly near its thinking budget and returns a legal move. | Black stone at `(10,10)`; `MCTSBOT` with 150ms budget | `bot.ourTurn()` | Legal move returned within bounded time (`<2000ms`) | `move=(9,9), legal=true, elapsedMs=151` | **Pass** | `MCTSBOT::init()`, `MCTSBOT::ourTurn()`, `MoveNode::expandNode()`, `simulateRandomPlay()` |
-| `AI-08` | AI Opponent (MCTS & Minimax) | Special | Verify `turnPassEvent()` in MCTS mode calls `opponentPass()` and allows `MCTSBOT` to respond legally. | Empty board, `gamemode_flag=1` (MCTS) | `turnPassEvent(); AIMoveEvent();` | `aiMoved==true` and valid move or pass returned | `aiMoved=true, mv=(10,15)` | **Pass** | `turnPassEvent()`, `MCTSBOT::opponentPass()`, `AIMoveEvent()` |
+| `AI-07` | AI Opponent (MCTS & Minimax) | Special | Verify `MCTSBOT(1, 150)` terminates cleanly near its thinking budget and returns a legal move. | Black stone at `(10,10)`; `MCTSBOT` with 150ms budget | `bot.ourTurn()` | Legal move returned within bounded time (`<2000ms`) | `move=(9,10), legal=true, elapsedMs=151` | **Pass** | `MCTSBOT::init()`, `MCTSBOT::ourTurn()`, `MoveNode::expandNode()`, `simulateRandomPlay()` |
+| `AI-08` | AI Opponent (MCTS & Minimax) | Special | Verify `turnPassEvent()` in MCTS mode calls `opponentPass()` and allows `MCTSBOT` to respond legally. | Empty board, `gamemode_flag=1` (MCTS) | `turnPassEvent(); AIMoveEvent();` | `aiMoved==true` and valid move or pass returned | `aiMoved=true, mv=(5,5)` | **Pass** | `turnPassEvent()`, `MCTSBOT::opponentPass()`, `AIMoveEvent()` |
 | `AI-09` | AI Opponent (MCTS & Minimax) | Boundary | Verify `MinimaxAI::ourMove()` safely returns `{0,0}` (PASS) on a completely full board with no legal moves. | Completely full 19x19 board, White (AI) to move | `minimaxAI.ourMove()` | Returns `{0, 0}` (PASS) | `returned=(0,0)` | **Pass** | `MinimaxAI::ourMove()`, `MinimaxAI::treeSearch()` |
 | `AI-10` | AI Opponent (MCTS & Minimax) | Special | Verify `MinimaxAI::ourMove()` defends a 4-stone White group in atari at `(10,14)` under adversarial opponent reply. | 4-stone White chain `(10,10)-(10,13)` in atari with sole liberty `(10,14)`; Black just played `(10,9)` | `minimaxAI.ourMove()` | AI plays `(10,14)` to save the 4-stone group from immediate capture | `AI chose=(10,14), savedGroup=true, blackCanStillCapture4=false` | **Pass** | `MinimaxAI::ourMove()`, `MinimaxAI::treeSearch()` |
 
@@ -3524,7 +3524,7 @@ Status:        PASS
 #### 7.3.8 GUI / Visual Verification Checklist (For Final PDF Export)
 
 While the console traces above provide exact deterministic proof of every engine invariant, the team may optionally insert SFML runtime screenshots in the exported PDF to illustrate the graphical interface (`ui/game_window.cpp`):
-1. **Board Startup & Ghost Hover:** Launch `NoGoNoLife.exe`, close the initial `ConfigurationPopupWindow`, and hover over `(10,10)` to verify the translucent hover stone and `"Black turn"` indicator.
+1. **Board Startup & Ghost Hover:** Launch `NoGoNoLife.exe` and hover over `(10,10)` to verify the translucent hover stone (`alpha = 120`) and `"Black turn"` textured indicator.
 2. **Capture & Undo/Redo in GUI:** Surround an enemy stone on the 19x19 board, capture it, then click `UNDO` and `REDO` on `GameMenu` to confirm visual stone restoration.
 3. **AI Opponent Selection:** Switch `gamemodeSelector` from `"Player vs Player"` to `"MCTS RandomSim"` and `"Minimax AI"` and verify White replies automatically after Black places a stone.
 4. **Save/Load & Customization Modals:** Open `SAVE`, `LOAD`, and `[*]` (Configuration) popups to verify filename text entry, scrollable save list, stone/background texture swapping, and audio sliders.
@@ -3533,7 +3533,7 @@ While the console traces above provide exact deterministic proof of every engine
 
 ### 7.4 Bug Analysis
 
-This section documents **6 real bugs** grounded in the project's actual git history (`docs/test_data/git_bug_evidence.txt`) and automated test execution (`docs/test_data/test_results.txt`). Bugs 1–4 are **historical development bugs that were fixed in git**; Bugs 5–6 are **live defects discovered in HEAD (`c05ffaf`)** by `tests/go_test_suite.cpp` and remain unresolved in the current release.
+This section documents **6 real bugs** grounded in the project's actual git history (`docs/test_data/git_bug_evidence.txt`) and automated test execution (`docs/test_data/test_results.txt`). Bugs 1–4 are **historical development bugs that were fixed in git**; Bugs 5–6 are **live defects discovered in HEAD (`2b921d3`)** by `tests/go_test_suite.cpp` and remain unresolved in the current release.
 
 ---
 
@@ -3657,7 +3657,7 @@ for (int i = 1; i < BOARDSIZE; i++) {
 }
 ```
 
-**AFTER (`engine/engine.cpp`, commit `9fb0f86` and HEAD `c05ffaf`):**
+**AFTER (`engine/engine.cpp`, commit `9fb0f86` and HEAD `2b921d3`):**
 ```cpp
 for (int i = 1; i < BOARDSIZE + 1; i++) {
     for (int j = 1; j < BOARDSIZE + 1; j++) {
@@ -3768,7 +3768,7 @@ Verified by all 10 Undo/Redo tests (`UR-01` through `UR-10`, **10/10 Pass**), sp
 
 ---
 
-#### Bug 5 [Live Defect in HEAD `c05ffaf` — Unresolved]: AI-Mode Placement Wrappers Return `true` on Invalid Moves
+#### Bug 5 [Live Defect in HEAD `2b921d3` — Unresolved]: AI-Mode Placement Wrappers Return `true` on Invalid Moves
 
 ##### 1. Problem Description
 In MCTS AI mode (`gamemode_flag == 1`) and Minimax AI mode (`gamemode_flag == 2`), calling `stonePlaceEvent(x, y)` on an invalid intersection (occupied, out-of-bounds, suicide, or Ko) leaves the board unchanged as expected, **but falsely returns `true` (`1`)** instead of `false`. This breaks caller-side error handling and prevents the UI from distinguishing legal placements from rejected clicks.
@@ -3790,7 +3790,7 @@ Both wrapper functions check `if (mainGame.placeStone(...))` solely to guard the
 ##### 5. Solution (Proposed Fix — Not Yet Applied to HEAD)
 Propagate the boolean result of `mainGame.placeStone(...)` directly to the caller.
 
-**BEFORE (`engine/handler.cpp`, lines 24–36 in HEAD `c05ffaf`):**
+**BEFORE (`engine/handler.cpp`, lines 24–36 in HEAD `2b921d3`):**
 ```cpp
 bool moveWithMCTSRandom(int x, int y) {
     if (mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner)) {
@@ -3827,11 +3827,11 @@ bool moveWithMinimaxAI(int x, int y) {
 ```
 
 ##### 6. Verification
-Directly reproduced by automated test `SP-10` (**Fail** in HEAD `c05ffaf`: `returned=true, boardUnchanged=true`). Applying the proposed fix and re-running `tests/build_and_run.ps1` will flip `SP-10` to **Pass** and also allow `GameWindow::MouseButtonReleasedEventHandler()` (`ui/game_window.cpp:147`) to gate `audio::SFX::placeStone()` on valid moves only.
+Directly reproduced by automated test `SP-10` (**Fail** in HEAD `2b921d3`: `returned=true, boardUnchanged=true`). Applying the proposed fix and re-running `tests/build_and_run.ps1` will flip `SP-10` to **Pass** and also allow `GameWindow::MouseButtonReleasedEventHandler()` (`ui/game_window.cpp:149`) to gate `audio::SFX::placeStone()` on valid moves only.
 
 ---
 
-#### Bug 6 [Live Defect in HEAD `c05ffaf` — Unresolved]: Unvalidated `fscanf` Reads and Missing `minimaxAI.init()` on Load
+#### Bug 6 [Live Defect in HEAD `2b921d3` — Unresolved]: Unvalidated `fscanf` Reads and Missing `minimaxAI.init()` on Load
 
 ##### 1. Problem Description
 Two related persistence defects were detected during Save/Load testing:
@@ -3853,7 +3853,7 @@ Two related persistence defects were detected during Save/Load testing:
 ##### 5. Solution (Proposed Fix — Not Yet Applied to HEAD)
 Validate all `fscanf` counts into temporary buffers before committing to `Game` state, and add `minimaxAI.init()` in `handler.cpp`.
 
-**BEFORE (`engine/engine.cpp` lines 174–187 & `engine/handler.cpp` lines 111–116 in HEAD `c05ffaf`):**
+**BEFORE (`engine/engine.cpp` lines 174–187 & `engine/handler.cpp` lines 111–116 in HEAD `2b921d3`):**
 ```cpp
 // engine/engine.cpp
     int gmf;
@@ -3941,11 +3941,11 @@ Directly reproduced by `SL-09` (**Fail**: `loaded=true` on 0-byte file) and `SL-
 | End-game Scoring | Advanced | 10 | 10 | 0 | `roughScoring()` accurately computes Chinese area score, but lacks Komi and is not yet surfaced in a GUI end-game overlay |
 | AI Opponent (MCTS & Minimax) | Advanced | 10 | 10 | 0 | All functional tests pass; static inspection notes `MinimaxAI::treeSearch` line 66 min/max condition sign inversion and raw-pointer `MoveNode` allocations in `MCTSBOT` |
 | Save and Load Game | Advanced | 10 | 8 | 2 | `SL-09`: `Game::loadGame()` ignores `fscanf` return values and accepts 0-byte/malformed files; `SL-10`: `handler.cpp::loadGame()` omits `minimaxAI.init()` for Mode 2 |
-| **TOTAL** | **All Categories** | **134** | **128** | **6** | **95.5% Pass Rate — 6 unresolved defects/limitations in HEAD (`c05ffaf`)** |
+| **TOTAL** | **All Categories** | **134** | **128** | **6** | **95.5% Pass Rate — 6 unresolved defects/limitations in HEAD (`2b921d3`)** |
 
-#### Explanation of Failed Test Cases (All Unresolved in HEAD `c05ffaf`)
+#### Explanation of Failed Test Cases (All Unresolved in HEAD `2b921d3`)
 
-All **6 failed test cases** reflect genuine, reproducible issues in the unmodified repository HEAD (`c05ffaf`) rather than test-harness errors:
+All **6 failed test cases** reflect genuine, reproducible issues in the unmodified repository HEAD (`2b921d3`) rather than test-harness errors:
 
 1. **`TS-08` (Player Turn Switching — Unresolved Defect):** `Game::placeStone()` and `Game::passTurn()` never update the `Game::turn` boolean field (it remains `0` after Black moves while the UI and handler derive the active player from `!previous_moves.back().owner`). Any caller reading `Game::turn` directly receives stale turn information.
 2. **`SP-10` (Stone Placement — Unresolved Defect):** `moveWithMCTSRandom()` and `moveWithMinimaxAI()` in `engine/handler.cpp` unconditionally `return 1;` even when `mainGame.placeStone(...)` returns `false`, causing `stonePlaceEvent(x, y)` to report success on illegal clicks in AI modes (analyzed in detail in Bug 5).
@@ -4006,12 +4006,12 @@ The board dimension is hardcoded at compile time via `#define BOARDSIZE 19` in `
 
 **Current Limitation:**  
 - `Game::isValidMove()` currently enforces the basic **simple Ko** rule by comparing against only the immediately preceding single-stone capture in `previous_moves.back()`, which cannot detect longer multi-move cycles such as triple Ko (positional superko).
-- `Game::saveGame()` and `Game::loadGame()` in `engine/engine.cpp` use fixed-size C buffers (`char file_path[50] = "./saves/"; strcat(...)`) and `fscanf` without bounds or format validation, discard the move history upon loading (`previous_moves.clear()`), and rely on the `./saves` directory already existing. Furthermore, `handler.cpp::loadGame()` only reinitializes `mctsR.init()` for `gamemode_flag == 1`, omitting `minimaxAI.init()` when loading a `gamemode_flag == 2` save file.
+- `Game::saveGame()` and `Game::loadGame()` in `engine/engine.cpp` use fixed-size C buffers (`char file_path[50] = "./saves/"; strcat(...)`) and `fscanf` without bounds or format validation, and discard the move history upon loading (`previous_moves.clear()`). Furthermore, `handler.cpp::loadGame()` only reinitializes `mctsR.init()` for `gamemode_flag == 1`, omitting `minimaxAI.init()` when loading a `gamemode_flag == 2` save file.
 
 **Proposed Enhancement:**
 - **Zobrist Hashing & Positional Superko:** Maintain an incrementally updated 64-bit Zobrist hash of the board state inside `Game` and store visited hashes in an `std::unordered_set<uint64_t>` to detect any repeated board position in `O(1)` time.
 - **Standard SGF (Smart Game Format) Support:** Save and load matches in standard `.sgf` format so games can be exported to and imported from external Go tools (e.g., Sabaki, KataGo, GNU Go), while preserving the full move sequence, player metadata, and undo/redo history.
-- **Safe Modern File Handling:** Replace `char[50]`/`strcat`/`fopen`/`fscanf` with `std::filesystem::path`, automatic creation of `./saves` via `std::filesystem::create_directories`, strict parse error checking, and complete AI state resynchronization (`minimaxAI.init()` as well as `mctsR.init()`) in `handler.cpp::loadGame()`.
+- **Safe Modern File Handling:** Replace `char[50]`/`strcat`/`fopen`/`fscanf` with `std::filesystem::path`, strict parse error checking, and complete AI state resynchronization (`minimaxAI.init()` as well as `mctsR.init()`) in `handler.cpp::loadGame()`.
 
 ---
 
@@ -4019,16 +4019,14 @@ The board dimension is hardcoded at compile time via `#define BOARDSIZE 19` in `
 
 **Current Limitation:**  
 - `engine/engine.hpp` includes MSVC/x86-specific intrinsics (`<intrin.h>`, `_BitScanForward`, `__popcnt`), and `controller/systemutil.cpp` only implements `listFilesOnly()` under `#elif _WIN32` using Win32 `FindFirstFile`/`FindNextFile` (leaving `#ifdef __linux__` and `#elif __APPLE__` empty).
-- Several small UI and asset-loading quirks exist in `ui/game_window.cpp` and `ui/assets.cpp`:
-  - `ConfigurationPopupWindow` initializes with `visible = true` and `titleString = "Load"` instead of `visible = false` and `"Settings"`.
+- Several small UI and interaction quirks remain in `ui/game_window.cpp` and `engine/handler.cpp`:
   - `MouseButtonReleasedEventHandler()` plays `audio::SFX::placeStone()` even when `stonePlaceEvent(boardX, boardY)` returns `false` for an invalid move, `moveWithMCTSRandom()` / `moveWithMinimaxAI()` always return `1` regardless of whether `mainGame.placeStone()` succeeded (Section 7, `SP-10`), and `Game::placeStone()` / `Game::passTurn()` never update the `Game::turn` field (Section 7, `TS-08`).
   - `LoadPopupWindow::releasedHandler()` computes a list `index` without verifying `0 <= index < namelist.size()` before indexing `namelist[index]`, and `LoadPopupWindow::turnVisible()` strips 4 characters (`pop_back()` x 4) without checking filename length or `.txt` suffix.
-  - `texture::Stone::loadTexture()` calls `setSmooth(true)` inside the load-failure branch rather than on success, and `audio::SFX::setVolume()` updates `stone`, `button`, and `slide` but omits `notification`.
-  - The game window uses a fixed `1200x800` `sf::Style::Titlebar` layout without resize support or invalid-move feedback notifications.
+  - The game window uses a fixed `1200x800` (`sf::Style::Titlebar | sf::Style::Close`) layout without resize support or invalid-move feedback notifications.
 
 **Proposed Enhancement:**
 - **Standard C++20 Portability:** Replace `__popcnt` with `std::popcount` (`<bit>`) and replace Win32 directory enumeration with `std::filesystem::directory_iterator` so `NoGoNoLife` builds cleanly with MSVC, GCC, and Clang on Windows, Linux, and macOS.
-- **UI Robustness & User Feedback:** Fix the popup initialization, bounds checks, texture smoothing, and SFX gating above; trigger `notifications.requestNotification(...)` with specific reasons when a move is rejected (e.g., *"Occupied intersection"*, *"Suicide move forbidden"*, or *"Ko rule violation"*); and support resizable windows with dynamic viewport scaling.
+- **UI Robustness & User Feedback:** Fix the load-list bounds checks and SFX gating above; trigger `notifications.requestNotification(...)` with specific reasons when a move is rejected (e.g., *"Occupied intersection"*, *"Suicide move forbidden"*, or *"Ko rule violation"*); and support resizable windows with dynamic viewport scaling.
 
 ---
 
@@ -4050,7 +4048,7 @@ Currently `CMakeLists.txt` disables SFML networking (`set(SFML_BUILD_NETWORK OFF
 | :--- | :--- | :--- | :--- |
 | **High** | End-game two-pass detection, Komi scoring popup, and Restart button | `engine/handler.cpp`, `engine/MCTSRandomAI.cpp`, `ui/game_window.cpp` | Completes the full Go match lifecycle from start to final score |
 | **High** | Asynchronous AI thread + RAII memory management for `MoveNode` | `engine/MCTSRandomAI.hpp`, `ui/game_window.cpp` | Eliminates 2.2 s UI freezes and prevents heap memory leaks |
-| **High** | UI/save-load bug fixes (bounds checks, SFX gating, `minimaxAI.init()`, safe I/O) | `engine/engine.cpp`, `engine/handler.cpp`, `ui/game_window.cpp`, `ui/assets.cpp` | Eliminates crashes/edge-case bugs and improves user feedback |
+| **High** | UI/save-load bug fixes (load-list bounds checks, SFX gating, `minimaxAI.init()`, safe I/O) | `engine/engine.cpp`, `engine/handler.cpp`, `ui/game_window.cpp` | Eliminates crashes/edge-case bugs and improves user feedback |
 | **Medium** | Alpha-beta pruning for `MinimaxAI` & pattern/RAVE playouts for `MCTSBOT` | `engine/MinimaxAI.cpp`, `engine/MCTSRandomAI.cpp` | Substantially stronger and more strategic AI opponent |
 | **Medium** | Runtime 9x9 / 13x13 / 19x19 board sizes, star points, last-move marker | `engine/engine.hpp`, `ui/game_window.cpp` | Better accessibility for beginners and clearer board readability |
 | **Medium** | Zobrist hashing (Positional Superko) & standard SGF import/export | `engine/engine.hpp`, `engine/engine.cpp` | Tournament-accurate rules and interoperability with external Go tools |
