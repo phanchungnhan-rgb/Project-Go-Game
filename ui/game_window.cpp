@@ -232,6 +232,27 @@ void GameWindow::drawBoard(sf::RenderWindow& window) {
         vertical.setFillColor(sf::Color::White);
         window.draw(vertical);
     }
+
+    if (BOARDSIZE == 19) {
+        constexpr int starCoords[3] = {3, 9, 15};
+        const float starRadius = 4.5f;
+
+        sf::CircleShape starPoint(starRadius);
+        starPoint.setOrigin({starRadius, starRadius});
+        starPoint.setFillColor(sf::Color(25, 25, 25, 240));
+        starPoint.setOutlineThickness(1.5f);
+        starPoint.setOutlineColor(sf::Color(255, 255, 255, 220));
+
+        for (int col : starCoords) {
+            for (int row : starCoords) {
+                const float pixelX = boardMargin + static_cast<float>(col) * spacing + 0.5f;
+                const float pixelY = boardMargin + static_cast<float>(row) * spacing + 0.5f;
+                starPoint.setPosition({pixelX, pixelY});
+                window.draw(starPoint);
+            }
+        }
+    }
+
     for (int i = 1; i < BOARDSIZE + 1; ++i) {
         for (int j = 1; j < BOARDSIZE + 1; ++j) {
             const float radius = spacing * 0.45f;
