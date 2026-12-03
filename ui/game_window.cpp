@@ -267,6 +267,27 @@ void GameWindow::drawBoard(sf::RenderWindow& window) {
         }
     }
 
+    //draw the last move marker
+    if (!mainGame.previous_moves.empty()) {
+        const Move& lastMove = mainGame.previous_moves.back();
+        const int x = lastMove.position.x;
+        const int y = lastMove.position.y;
+
+        if (x > 0 && y > 0 && mainGame.currentBoard[x][y] != 0) {
+            const float pixelX = boardMargin + (x - 1) * spacing + 0.2f * ((((x * y + 67) * 131) % 24) - 24 / 2);
+            const float pixelY = boardMargin + (y - 1) * spacing + 0.2f * ((((y * x + 131) * 67) % 24) - 24 / 2);
+            const float stoneRadius = spacing * 0.45f;
+
+            sf::CircleShape lastMoveMarker(stoneRadius);
+            lastMoveMarker.setOrigin({stoneRadius, stoneRadius});
+            lastMoveMarker.setPosition({pixelX, pixelY});
+            lastMoveMarker.setFillColor(sf::Color::Transparent);
+            lastMoveMarker.setOutlineThickness(-2.5f);
+            lastMoveMarker.setOutlineColor(sf::Color(255, 95, 75, 235));
+            window.draw(lastMoveMarker);
+        }
+    }
+    
     // draw the hover
     if (stoneHoverX != 0 && stoneHoverY != 0) {
         bool color = !mainGame.previous_moves.back().owner;
