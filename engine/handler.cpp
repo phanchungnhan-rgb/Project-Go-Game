@@ -28,24 +28,28 @@ bool switchGamemodeEvent(int index) {
 bool moveWithMCTSRandom(int x, int y) {
     if (mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner)) {
         mctsR.opponentMove(x, y);
+        return true;
     }
-    return 1;
+    return false;
 }
 
 bool moveWithMinimaxAI(int x, int y) {
     if (mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner)) {
         minimaxAI.opponentMove(x, y);
+        return true;
     }
-    return 1;
+    return false;
 }
 bool moveWithAlphaBetaAI(int x, int y) {
     if (mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner)) {
         BetaGO.opponentMove(x, y);
+        return true;
     }
-    return 1;
+    return false;
 }
 
 bool AIMoveEvent() {
+    if (mainGame.gameend) return false;
     if (gamemode_flag == 0 || mainGame.previous_moves.back().owner != 0) return 0;
     else if (gamemode_flag == 1) {
         go::Cord2i loca = mctsR.ourTurn();
@@ -67,6 +71,7 @@ bool AIMoveEvent() {
 }
 
 bool stonePlaceEvent(int x, int y) {
+    if (mainGame.gameend) return false;
     // audio::SFX::placeStone();
     if (gamemode_flag == 0) {
         return mainGame.placeStone({x, y}, !mainGame.previous_moves.back().owner);
@@ -81,6 +86,7 @@ bool stonePlaceEvent(int x, int y) {
 }
 
 void turnPassEvent() {
+    if (mainGame.gameend) return;
     mainGame.passTurn(!mainGame.previous_moves.back().owner);
     if (gamemode_flag == 0) {
     } else if (gamemode_flag == 1) {

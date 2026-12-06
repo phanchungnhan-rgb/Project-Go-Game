@@ -9,7 +9,9 @@
 #include "ui/assets.hpp"
 
 #include <cmath>
+#include <iomanip>
 #include <queue>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <filesystem>
@@ -29,6 +31,7 @@ private:
 
     int stoneHoverX = 0;
     int stoneHoverY = 0;
+    bool hasShownScore = false;
 
     float boardSpacing() const;
     bool pixelToBoardPosition(

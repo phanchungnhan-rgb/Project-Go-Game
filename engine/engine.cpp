@@ -90,6 +90,7 @@ bool Game::passTurn(bool side) {
     future_moves.clear();
 
     if (
+        previous_moves.size() > 1 &&
         previous_moves.back().position.x == 0 &&
         previous_moves.back().position.y == 0
     ) {
@@ -116,6 +117,15 @@ bool Game::undoMove(int moves) {
         previous_moves.pop_back();
     }
     recalculateDSU();
+    if (
+        previous_moves.size() >= 3 &&
+        previous_moves[previous_moves.size() - 1].position.x == 0 &&
+        previous_moves[previous_moves.size() - 1].position.y == 0 &&
+        previous_moves[previous_moves.size() - 2].position.x == 0 &&
+        previous_moves[previous_moves.size() - 2].position.y == 0
+    ) {
+        gameend = true;
+    }
     return true;
 } 
 
@@ -132,6 +142,15 @@ bool Game::redoMove(int moves) {
         future_moves.pop_back();
     }
     recalculateDSU();
+    if (
+        previous_moves.size() >= 3 &&
+        previous_moves[previous_moves.size() - 1].position.x == 0 &&
+        previous_moves[previous_moves.size() - 1].position.y == 0 &&
+        previous_moves[previous_moves.size() - 2].position.x == 0 &&
+        previous_moves[previous_moves.size() - 2].position.y == 0
+    ) {
+        gameend = true;
+    }
     return true;
 }
 
@@ -202,6 +221,92 @@ bool Game::loadGame(char *file_name, int *gamemode_flag) {
     CONSOLE_LOG("LOADED\n");
 
     return true;
+}
+
+ScoreResult Game::calculateScore(double komi) const {
+    ScoreResult result;
+    result.komi = komi;
+
+    bool visited[BOARDSIZE + 2][BOARDSIZE + 2] = {};
+
+    for (int i = 1; i <= BOARDSIZE; i++) {
+        for (int j = 1; j <= BOARDSIZE; j++) {
+            int cell = currentBoard[i][j];
+
+            // 1. Nếu là quân cờ -> đếm thẳng vào số quân
+            if (cell == 1) {
+                result.blackStones++;
+                continue;
+            }
+            if (cell == 2) {
+                result.whiteStones++;
+                continue;
+            }
+
+            // 2. Nếu là ô trống và chưa duyệt -> chạy BFS loang cả vùng
+            if (cell == 0 && !visited[i][j]) {
+                std::queue<go::Cord2i> q;
+                std::vector<go::Cord2i> region; // lưu lại các ô thuộc vùng này
+
+                bool touchesBlack = false;
+                bool touchesWhite = false;
+
+                q.push({i, j});
+                visited[i][j] = true;
+
+                while (!q.empty()) {
+                    go::Cord2i cur = q.front();
+                    q.pop();
+                    region.push_back(cur);
+
+                    for (int dir = 0; dir < 4; dir++) {
+                        int nx = cur.x + ADJCORD_X[dir];
+                        int ny = cur.y + ADJCORD_Y[dir];
+                        int neighbor = currentBoard[nx][ny];
+
+                        if (neighbor == 127) continue; // gặp viền bàn cờ -> bỏ qua
+
+                        if (neighbor == 0 && !visited[nx][ny]) {
+                            visited[nx][ny] = true;
+                            q.push({nx, ny});
+                        } else if (neighbor == 1) {
+                            touchesBlack = true;
+                        } else if (neighbor == 2) {
+                            touchesWhite = true;
+                        }
+                    }
+                }
+
+                // 3. Xác định vùng này thuộc về ai
+                if (touchesBlack && !touchesWhite) {
+                    result.blackTerritory += static_cast<int>(region.size());
+                    for (const auto& pos : region) {
+                        result.territoryOwner[pos.x][pos.y] = 1;
+                    }
+                } else if (touchesWhite && !touchesBlack) {
+                    result.whiteTerritory += static_cast<int>(region.size());
+                    for (const auto& pos : region) {
+                        result.territoryOwner[pos.x][pos.y] = 2;
+                    }
+                }
+                // Nếu chạm cả hai hoặc không chạm ai -> trung lập, không cộng điểm
+            }
+        }
+    }
+
+    // 4. Tổng hợp điểm & phân định thắng thua
+    result.blackTotal = result.blackStones + result.blackTerritory;
+    result.whiteTotal = result.whiteStones + result.whiteTerritory + komi;
+
+    if (result.blackTotal > result.whiteTotal) {
+        result.winner = 1;
+    } else if (result.whiteTotal > result.blackTotal) {
+        result.winner = 2;
+    } else {
+        result.winner = 0;
+    }
+
+    return result;
 }
 
 Game mainGame;

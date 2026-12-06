@@ -111,6 +111,23 @@ struct Move {
     }
 };
 
+struct ScoreResult {
+    int blackStones = 0;
+    int whiteStones = 0;
+    int blackTerritory = 0;
+    int whiteTerritory = 0;
+    double komi = 6.5;
+
+    double blackTotal = 0.0;
+    double whiteTotal = 0.0;
+
+    // 1 = Đen thắng, 2 = Trắng thắng, 0 = Hòa
+    int winner = 0;
+
+    // Lưu chủ sở hữu từng ô đất (0 = trung lập, 1 = đất Đen, 2 = đất Trắng)
+    int territoryOwner[BOARDSIZE + 2][BOARDSIZE + 2] = {};
+};
+
 struct Game {
     int currentBoard[BOARDSIZE + 2][BOARDSIZE + 2];
 
@@ -230,6 +247,7 @@ struct Game {
     bool isValidMove(go::Cord2i position, bool side);
     bool placeStone(go::Cord2i position, bool side);
     bool passTurn(bool side);
+    ScoreResult calculateScore(double komi = 6.5) const;
     bool undoMove(int moves);
     bool redoMove(int moves);
     bool saveGame(char *file_name, int gamemode_flag = 0);

@@ -11,6 +11,7 @@ NotificationQueue notifications;
 PopupWindowLayer popuplayer;
 
 GameMenu gameMenu({380, 800 - 40}, "sample");
+ScoreResult lastFinalScore;
 
 void GameWindow::run() {
     std::filesystem::create_directories("saves");
@@ -45,6 +46,25 @@ void GameWindow::run() {
         }
 
         processEvents(window);
+
+        if (mainGame.gameend && !hasShownScore) {
+            lastFinalScore = mainGame.calculateScore(6.5);
+            std::string winnerText = (lastFinalScore.winner == 1)
+                ? "BLACK WINS!"
+                : (lastFinalScore.winner == 2 ? "WHITE WINS!" : "DRAW!");
+
+            std::ostringstream oss;
+            oss << winnerText << "  B: " << std::fixed << std::setprecision(1)
+                << lastFinalScore.blackTotal << " - W: " << lastFinalScore.whiteTotal;
+
+            notifications.requestNotification(oss.str());
+            CONSOLE_LOG("Game End! Black: %.1f (Stones:%d, Terr:%d) | White: %.1f (Stones:%d, Terr:%d, Komi:%.1f)\n",
+                lastFinalScore.blackTotal, lastFinalScore.blackStones, lastFinalScore.blackTerritory,
+                lastFinalScore.whiteTotal, lastFinalScore.whiteStones, lastFinalScore.whiteTerritory, lastFinalScore.komi);
+            hasShownScore = true;
+        } else if (!mainGame.gameend) {
+            hasShownScore = false; // reset nếu người chơi bấm Undo hoặc Load game khác
+        }
 
         // window.clear(sf::Color(220, 179, 92));
         window.clear(sf::Color(0, 0, 0));
@@ -146,8 +166,9 @@ void GameWindow::MouseButtonReleasedEventHandler(sf::Event::MouseButtonReleased 
             // }
 
             if (boardX != 0 && boardY != 0) {
-                stonePlaceEvent(boardX, boardY);
-                audio::SFX::placeStone();
+                if (stonePlaceEvent(boardX, boardY)) {
+                    audio::SFX::placeStone();
+                }
             }
         }
         CONSOLE_LOG("clicked %d and %d\n", boardX, boardY);
@@ -288,8 +309,34 @@ void GameWindow::drawBoard(sf::RenderWindow& window) {
         }
     }
     
+    // draw territory markers when game ends
+    if (mainGame.gameend) {
+        const float markerSize = spacing * 0.28f;
+        sf::RectangleShape marker({markerSize, markerSize});
+        marker.setOrigin({markerSize / 2.f, markerSize / 2.f});
+        marker.setOutlineThickness(1.f);
+        for (int i = 1; i <= BOARDSIZE; ++i) {
+            for (int j = 1; j <= BOARDSIZE; ++j) {
+                int owner = lastFinalScore.territoryOwner[i][j];
+                if (owner == 1 || owner == 2) {
+                    const float pixelX = boardMargin + (i - 1) * spacing;
+                    const float pixelY = boardMargin + (j - 1) * spacing;
+                    marker.setPosition({pixelX, pixelY});
+                    if (owner == 1) {
+                        marker.setFillColor(sf::Color(20, 20, 20, 200));
+                        marker.setOutlineColor(sf::Color(255, 255, 255, 180));
+                    } else {
+                        marker.setFillColor(sf::Color(245, 245, 245, 220));
+                        marker.setOutlineColor(sf::Color(20, 20, 20, 180));
+                    }
+                    window.draw(marker);
+                }
+            }
+        }
+    }
+
     // draw the hover
-    if (stoneHoverX != 0 && stoneHoverY != 0) {
+    if (!mainGame.gameend && stoneHoverX != 0 && stoneHoverY != 0) {
         bool color = !mainGame.previous_moves.back().owner;
         drawStone(window, stoneHoverX, stoneHoverY, color, true);
     }
@@ -674,6 +721,38 @@ void TurnIndicator::drawIndicator(sf::RenderWindow& window) {
     sf::CircleShape stone(radius);
     stone.setOrigin({radius, radius});
     stone.setPosition({position.x + size.y / 2, position.y + size.y / 2});
+    if (mainGame.gameend) {
+        if (lastFinalScore.winner == 1 || lastFinalScore.winner == 2) {
+            stone.setTexture(lastFinalScore.winner == 2 ? &texture::Stone::white : &texture::Stone::black);
+            window.draw(stone);
+        }
+
+        std::string winnerLabel = (lastFinalScore.winner == 1)
+            ? "BLACK WINS!"
+            : (lastFinalScore.winner == 2 ? "WHITE WINS!" : "DRAW!");
+
+        std::ostringstream scoreLine;
+        scoreLine << "B: " << std::fixed << std::setprecision(1)
+                  << lastFinalScore.blackTotal << " - W: " << lastFinalScore.whiteTotal;
+
+        sf::Text titleText(font.zpix);
+        titleText.setString(winnerLabel);
+        titleText.setCharacterSize(20);
+        titleText.setPosition({position.x + 80, position.y + 10});
+        titleText.setFillColor(color);
+        titleText.setStyle(sf::Text::Regular);
+        window.draw(titleText);
+
+        sf::Text detailText(font.zpix);
+        detailText.setString(scoreLine.str());
+        detailText.setCharacterSize(16);
+        detailText.setPosition({position.x + 80, position.y + 40});
+        detailText.setFillColor(color);
+        detailText.setStyle(sf::Text::Regular);
+        window.draw(detailText);
+        return;
+    }
+
     bool side = !mainGame.previous_moves.back().owner;
     stone.setTexture(side ? &texture::Stone::white : &texture::Stone::black);
     window.draw(stone);
